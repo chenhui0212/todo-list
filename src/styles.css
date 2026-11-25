@@ -317,7 +317,6 @@ h1 {
   color: #fff;
   box-shadow: 0 5px 16px #19392a30;
   font-size: .9375rem;
-  pointer-events: auto;
 }
 
 .toast-mark { width: 7px; height: 12px; border-width: 0 2px 2px 0; color: #ade2bb; }
@@ -332,6 +331,7 @@ h1 {
   color: #18392a;
   font-size: .875rem;
   font-weight: 700;
+  pointer-events: auto;
 }
 
 .undo-button:hover { background: #e5f8ec; }

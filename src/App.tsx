@@ -3,6 +3,8 @@ import { TaskForm } from './TaskForm';
 import { readTasks, saveTasks } from './taskStorage';
 import { filterTasks, initialTaskState, taskReducer } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
+import { useNotices } from './useNotices';
+import type { Notice } from './useNotices';
 
 type ActiveForm = { kind: 'create' } | { kind: 'edit'; taskId: string };
 
@@ -44,7 +46,7 @@ export function App() {
   const { tasks, undo } = storedState ?? initialTaskState;
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [form, setForm] = useState<ActiveForm | null>(null);
-  const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
+  const { notices, showNotice, dismissNotice } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
 
@@ -56,27 +58,20 @@ export function App() {
 
   const commitTaskAction = useCallback((action: TaskAction) => {
     const previous = committedState.current;
-    if (!previous) return false;
+    if (!previous) return null;
 
     const next = taskReducer(previous, action);
     if (next.tasks !== previous.tasks && !saveTasks(next.tasks)) {
-      setNotice({ message: '无法保存任务，请重试。', error: true });
-      return false;
+      showNotice({ message: '无法保存任务，请重试。', error: true });
+      return null;
     }
 
     if (next !== previous) {
       committedState.current = next;
       setStoredState(next);
     }
-    return true;
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-
-    const timeout = window.setTimeout(() => setNotice(null), 2600);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+    return next;
+  }, [showNotice]);
 
   useEffect(() => {
     if (!undo) return;
@@ -122,14 +117,14 @@ export function App() {
     if (!commitTaskAction({ type: 'add', id, input, at: Date.now() })) return;
 
     if (filter === 'completed') setFilter('active');
-    setNotice({ message: '任务已添加' });
+    showNotice({ message: '任务已添加' });
     closeForm();
   }
 
   function editTask(task: Task, input: TaskInput) {
     if (!commitTaskAction({ type: 'edit', id: task.id, input, at: Date.now() })) return;
 
-    setNotice({ message: '修改已保存' });
+    showNotice({ message: '修改已保存' });
     closeForm();
   }
 
@@ -143,19 +138,25 @@ export function App() {
   }
 
   function deleteTask(task: Task) {
-    if (!commitTaskAction({ type: 'delete', id: task.id, at: Date.now() })) return;
+    const previous = committedState.current;
+    const next = commitTaskAction({ type: 'delete', id: task.id, at: Date.now() });
+    if (!next?.undo || next === previous) return;
 
     focusFilter();
     if (editingId === task.id) setForm(null);
-    setNotice(null);
+    showNotice({ message: '任务已删除', undoTaskId: task.id, expiresAt: next.undo.expiresAt });
   }
 
-  function restoreTask() {
+  function restoreTask(notice: Notice) {
+    const deletion = committedState.current?.undo;
+    if (!deletion || deletion.task.id !== notice.undoTaskId) return;
+
     const at = Date.now();
     if (!commitTaskAction({ type: 'undo', at })) return;
 
     focusFilter();
-    if (undo && at < undo.expiresAt) setNotice({ message: '任务已恢复' });
+    dismissNotice(notice.id);
+    if (at < deletion.expiresAt) showNotice({ message: '任务已恢复' });
   }
 
   return (
@@ -261,22 +262,24 @@ export function App() {
         )}
       </section>
 
-      <div className="sr-only" role="status" aria-atomic="true">
-        {notice?.message ?? (undo ? '任务已删除，可以撤销。' : '')}
+      <div className="sr-only" role="status" aria-atomic="false" aria-relevant="additions">
+        {notices.map((notice) => (
+          <p key={notice.id}>
+            {notice.message}
+            {undo && notice.undoTaskId === undo.task.id && '，可以撤销。'}
+          </p>
+        ))}
       </div>
       <div className="toast-stack">
-        {notice && (
-          <div className={notice.error ? 'toast toast-error' : 'toast'} aria-hidden="true">
-            {!notice.error && <span className="toast-mark" />}
-            {notice.message}
+        {notices.map((notice) => (
+          <div className={notice.error ? 'toast toast-error' : 'toast'} key={notice.id}>
+            {!notice.error && !notice.undoTaskId && <span className="toast-mark" aria-hidden="true" />}
+            <span aria-hidden="true">{notice.message}</span>
+            {undo && notice.undoTaskId === undo.task.id && (
+              <button className="undo-button" type="button" onClick={() => restoreTask(notice)}>撤销</button>
+            )}
           </div>
-        )}
-        {undo && (
-          <div className="toast">
-            <span aria-hidden="true">任务已删除</span>
-            <button className="undo-button" type="button" onClick={restoreTask}>撤销</button>
-          </div>
-        )}
+        ))}
       </div>
     </main>
   );
