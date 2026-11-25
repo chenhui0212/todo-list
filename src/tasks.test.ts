@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { filterTasks, initialTaskState, taskReducer } from './tasks'
+import type { TaskState } from './tasks'
+
+const start = Date.UTC(2026, 10, 25, 1)
+const startIso = '2026-11-25T01:00:00.000Z'
+
+function addTask(state: TaskState, id: string, title = id, description = ''): TaskState {
+  return taskReducer(state, { type: 'add', id, input: { title, description }, at: start })
+}
+
+describe('taskReducer', () => {
+  it('rejects a blank title and adds a normalized task at the top', () => {
+    expect(addTask(initialTaskState, 'empty', '  \n ')).toBe(initialTaskState)
+
+    const existing = addTask(initialTaskState, 'older')
+    const state = addTask(existing, 'newer', '  买菜  ', '   ')
+
+    expect(state.tasks).toStrictEqual([
+      { id: 'newer', title: '买菜', completed: false, createdAt: startIso, updatedAt: startIso },
+      ...existing.tasks,
+    ])
+    expect(addTask(state, 'newer', '重复任务')).toBe(state)
+  })
+
+  it('preserves identity and creation time when changing content', () => {
+    const withDescription = addTask(initialTaskState, 'one', '预约洗牙', '记得问时间')
+    const state = addTask(withDescription, 'two')
+    const edited = taskReducer(state, {
+      type: 'edit', id: 'one', input: { title: '  预约复诊 ', description: '' }, at: start + 1_000,
+    })
+
+    expect(edited.tasks).toStrictEqual([
+      state.tasks[0],
+      {
+        id: 'one',
+        title: '预约复诊',
+        completed: false,
+        createdAt: startIso,
+        updatedAt: '2026-11-25T01:00:01.000Z',
+      },
+    ])
+    expect(taskReducer(edited, {
+      type: 'edit', id: 'one', input: { title: ' 预约复诊 ', description: '  ' }, at: start + 2_000,
+    })).toBe(edited)
+    expect(taskReducer(edited, {
+      type: 'edit', id: 'one', input: { title: '  ', description: '忽略' }, at: start + 2_000,
+    })).toBe(edited)
+  })
+
+  it('updates only the completion state and update time when toggling', () => {
+    const state = addTask(initialTaskState, 'one')
+    const complete = taskReducer(state, { type: 'toggle', id: 'one', at: start + 1_000 })
+    const incomplete = taskReducer(complete, { type: 'toggle', id: 'one', at: start + 2_000 })
+
+    expect(complete.tasks[0]).toEqual({
+      ...state.tasks[0], completed: true, updatedAt: '2026-11-25T01:00:01.000Z',
+    })
+    expect(incomplete.tasks[0]).toEqual({
+      ...state.tasks[0], completed: false, updatedAt: '2026-11-25T01:00:02.000Z',
+    })
+  })
+
+  it('restores the deleted record and its relative position after an insertion', () => {
+    const first = addTask(initialTaskState, 'first')
+    const second = addTask(first, 'second')
+    const complete = taskReducer(second, { type: 'toggle', id: 'second', at: start + 1_000 })
+    const removed = taskReducer(complete, { type: 'delete', id: 'second', at: start + 2_000 })
+
+    expect(removed.tasks).toEqual(first.tasks)
+    expect(removed.undo?.expiresAt).toBe(start + 7_000)
+
+    const inserted = addTask(removed, 'third')
+    const restored = taskReducer(inserted, { type: 'undo', at: start + 6_999 })
+    expect(restored.tasks).toEqual([inserted.tasks[0], ...complete.tasks])
+    expect(restored.undo).toBeNull()
+  })
+
+  it('keeps only the latest deletion available for undo', () => {
+    const first = addTask(initialTaskState, 'first')
+    const second = addTask(first, 'second')
+    const removedFirst = taskReducer(second, { type: 'delete', id: 'first', at: start + 1_000 })
+    const removedSecond = taskReducer(removedFirst, { type: 'delete', id: 'second', at: start + 2_000 })
+
+    const inserted = addTask(removedSecond, 'third')
+    const restored = taskReducer(inserted, { type: 'undo', at: start + 3_000 })
+    expect(restored.tasks.map((task) => task.id)).toEqual(['third', 'second'])
+  })
+
+  it('drops undo at the five-second deadline', () => {
+    const state = addTask(initialTaskState, 'one')
+    const removed = taskReducer(state, { type: 'delete', id: 'one', at: start })
+
+    expect(taskReducer(removed, { type: 'expireUndo', at: start + 4_999 })).toBe(removed)
+    expect(taskReducer(removed, { type: 'expireUndo', at: start + 5_000 })).toEqual(initialTaskState)
+    expect(taskReducer(removed, { type: 'undo', at: start + 5_000 })).toEqual(initialTaskState)
+  })
+})
+
+describe('filterTasks', () => {
+  it('selects tasks by completion status without changing their order', () => {
+    const first = addTask(initialTaskState, 'first')
+    const second = addTask(first, 'second')
+    const third = addTask(second, 'third')
+    const { tasks } = taskReducer(third, { type: 'toggle', id: 'second', at: start + 1_000 })
+
+    expect(filterTasks(tasks, 'all').map((task) => task.id)).toEqual(['third', 'second', 'first'])
+    expect(filterTasks(tasks, 'active').map((task) => task.id)).toEqual(['third', 'first'])
+    expect(filterTasks(tasks, 'completed').map((task) => task.id)).toEqual(['second'])
+  })
+})
