@@ -82,6 +82,37 @@ describe('taskReducer', () => {
     })
   })
 
+  it('moves only visible tasks while retaining hidden slots, task records, and the pending undo', () => {
+    const ordered = ['e', 'd', 'c', 'b', 'a', 'removed'].reduce(
+      (state, id) => addTask(state, id), initialTaskState,
+    )
+    const state = taskReducer(ordered, { type: 'delete', id: 'removed', at: start + 1_000 })
+    const visibleIds = ['a', 'c', 'e']
+    const movedUp = taskReducer(state, { type: 'reorder', visibleIds, fromId: 'e', toId: 'a' })
+
+    expect(movedUp.tasks).toEqual([
+      state.tasks[4], state.tasks[1], state.tasks[0], state.tasks[3], state.tasks[2],
+    ])
+    expect(movedUp.tasks[0]).toBe(state.tasks[4])
+    expect(movedUp.undo).toBe(state.undo)
+
+    const movedDown = taskReducer(movedUp, { type: 'reorder', visibleIds, fromId: 'e', toId: 'c' })
+    expect(movedDown.tasks).toEqual(state.tasks)
+    expect(state.tasks.map((task) => task.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('ignores a reorder with the same, hidden, or missing source or destination', () => {
+    const state = addTask(addTask(initialTaskState, 'visible'), 'hidden')
+    const visibleIds = ['visible', 'missing']
+
+    for (const [fromId, toId] of [
+      ['visible', 'visible'], ['visible', 'hidden'], ['hidden', 'visible'],
+      ['visible', 'missing'], ['missing', 'visible'],
+    ]) {
+      expect(taskReducer(state, { type: 'reorder', visibleIds, fromId, toId })).toBe(state)
+    }
+  })
+
   it('restores the deleted record and its relative position after an insertion', () => {
     const first = addTask(initialTaskState, 'first')
     const second = addTask(first, 'second', '买药', '', 'high')

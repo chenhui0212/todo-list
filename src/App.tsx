@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SortableTaskList } from './SortableTaskList';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
@@ -180,6 +181,19 @@ export function App() {
     if (at < deletion.expiresAt) showNotice({ message: '任务已恢复' });
   }
 
+  function moveTask(fromId: string, toId: string) {
+    if (sortByPriority) return;
+
+    const previous = committedState.current;
+    const next = commitTaskAction({
+      type: 'reorder',
+      visibleIds: visible.map((task) => task.id),
+      fromId,
+      toId,
+    });
+    if (next && next !== previous) showNotice({ message: '任务顺序已保存' });
+  }
+
   return (
     <main className="page">
       <header className="page-header">
@@ -258,6 +272,9 @@ export function App() {
               </select>
             </div>
           </div>
+          {sortByPriority && visible.length > 1 && (
+            <p className="reorder-hint">切换到「默认顺序」可拖动任务。</p>
+          )}
         </div>}
 
         {storedState === null ? (
@@ -266,22 +283,28 @@ export function App() {
             <button className="button button-secondary" type="button" onClick={retryTaskLoad}>重试</button>
           </div>
         ) : visible.length === 0 ? <EmptyTasks filter={filter} searching={Boolean(searchQuery.trim())} /> : (
-          <ul className="task-list">
-            {visible.map((task) => {
+          <SortableTaskList
+            tasks={visible}
+            enabled={!sortByPriority && visible.length > 1}
+            onMove={moveTask}
+            renderTask={(task, dragHandle) => {
               const editing = editingId === task.id;
               const editFormId = `edit-task-${task.id}`;
 
               return (
-                <li className={`task${task.completed ? ' task-completed' : ''}`} key={task.id}>
+                <>
                   <div className="task-row">
-                    <label className="completion-control">
-                      <input
-                        type="checkbox"
-                        checked={task.completed}
-                        aria-label={`将「${task.title}」标记为${task.completed ? '未完成' : '已完成'}`}
-                        onChange={() => toggleTask(task)}
-                      />
-                    </label>
+                    <div className="task-leading">
+                      {dragHandle}
+                      <label className="completion-control">
+                        <input
+                          type="checkbox"
+                          checked={task.completed}
+                          aria-label={`将「${task.title}」标记为${task.completed ? '未完成' : '已完成'}`}
+                          onChange={() => toggleTask(task)}
+                        />
+                      </label>
+                    </div>
                     <div className="task-copy">
                       <div className="task-heading">
                         <p className="task-title">{task.title}</p>
@@ -318,10 +341,10 @@ export function App() {
                       onCancel={closeForm}
                     />
                   )}
-                </li>
+                </>
               );
-            })}
-          </ul>
+            }}
+          />
         )}
       </section>
 

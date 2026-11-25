@@ -33,6 +33,7 @@ export type TaskAction =
   | { type: 'add'; id: string; input: TaskInput; at: number }
   | { type: 'edit'; id: string; input: TaskInput; at: number }
   | { type: 'toggle'; id: string; at: number }
+  | { type: 'reorder'; visibleIds: string[]; fromId: string; toId: string }
   | { type: 'delete'; id: string; at: number }
   | { type: 'undo'; at: number }
   | { type: 'expireUndo'; at: number }
@@ -94,6 +95,22 @@ export function taskReducer(state: TaskState, action: TaskAction): TaskState {
         completed: !task.completed,
         updatedAt: new Date(action.at).toISOString(),
       })
+    }
+    case 'reorder': {
+      const visibleIds = new Set(action.visibleIds)
+      const visibleTasks = state.tasks.filter((task) => visibleIds.has(task.id))
+      const fromIndex = visibleTasks.findIndex((task) => task.id === action.fromId)
+      const toIndex = visibleTasks.findIndex((task) => task.id === action.toId)
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return state
+
+      const [movedTask] = visibleTasks.splice(fromIndex, 1)
+      visibleTasks.splice(toIndex, 0, movedTask)
+
+      let visibleIndex = 0
+      const tasks = state.tasks.map((task) => (
+        visibleIds.has(task.id) ? visibleTasks[visibleIndex++] : task
+      ))
+      return { ...state, tasks }
     }
     case 'delete': {
       const index = state.tasks.findIndex((task) => task.id === action.id)
