@@ -38,7 +38,7 @@ export type TaskAction =
   | { type: 'undo'; at: number }
   | { type: 'expireUndo'; at: number }
 
-const undoDuration = 5_000
+export const undoDuration = 5_000
 
 export const initialTaskState: TaskState = { tasks: [], undo: null }
 

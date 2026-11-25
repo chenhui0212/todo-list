@@ -3,10 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const noticeLimit = 5;
 const defaultNoticeDuration = 2600;
 
+export type NoticeUndo =
+  | { kind: 'delete'; taskId: string }
+  | { kind: 'completion'; taskId: string; completed: boolean };
+
 interface NoticeInput {
   message: string;
   error?: boolean;
-  undoTaskId?: string;
+  undo?: NoticeUndo;
   expiresAt?: number;
 }
 
@@ -29,7 +33,15 @@ export function useNotices() {
 
     setNotices((current) => {
       const active = current.filter((item) => item.expiresAt > now);
-      return [...active, notice].slice(-noticeLimit);
+      const undo = notice.undo;
+      const updated = undo
+        ? active.map((item) => (
+            item.undo?.kind === 'completion' && item.undo.taskId === undo.taskId
+              ? { ...item, undo: undefined }
+              : item
+          ))
+        : active;
+      return [...updated, notice].slice(-noticeLimit);
     });
   }, []);
 

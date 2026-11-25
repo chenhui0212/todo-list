@@ -3,7 +3,7 @@ import { SortableTaskList } from './SortableTaskList';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
-import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer } from './tasks';
+import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer, undoDuration } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
 import { useNotices } from './useNotices';
 import type { Notice } from './useNotices';
@@ -43,11 +43,20 @@ function loadTaskState(): TaskState | null {
   return tasks === null ? null : { tasks, undo: null };
 }
 
+function canUndoNotice(notice: Notice, state: TaskState) {
+  const action = notice.undo;
+  if (!action) return false;
+  if (action.kind === 'delete') return state.undo?.task.id === action.taskId;
+
+  return state.tasks.some((task) => task.id === action.taskId && task.completed === action.completed);
+}
+
 export function App() {
   const [storedState, setStoredState] = useState(loadTaskState);
   // Actions can use the latest committed tasks before React renders them.
   const committedState = useRef(storedState);
-  const { tasks, undo } = storedState ?? initialTaskState;
+  const taskState = storedState ?? initialTaskState;
+  const { tasks, undo } = taskState;
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortByPriority, setSortByPriority] = useState(false);
@@ -151,7 +160,16 @@ export function App() {
   }
 
   function toggleTask(task: Task) {
-    if (!commitTaskAction({ type: 'toggle', id: task.id, at: Date.now() })) return;
+    const at = Date.now();
+    const next = commitTaskAction({ type: 'toggle', id: task.id, at });
+    const updatedTask = next?.tasks.find((item) => item.id === task.id);
+    if (!updatedTask) return;
+
+    showNotice({
+      message: updatedTask.completed ? '任务已完成' : '任务已标记为未完成',
+      undo: { kind: 'completion', taskId: task.id, completed: updatedTask.completed },
+      expiresAt: at + undoDuration,
+    });
 
     if (filter !== 'all') {
       focusFilter();
@@ -166,19 +184,27 @@ export function App() {
 
     focusFilter();
     if (editingId === task.id) setForm(null);
-    showNotice({ message: '任务已删除', undoTaskId: task.id, expiresAt: next.undo.expiresAt });
+    showNotice({ message: '任务已删除', undo: { kind: 'delete', taskId: task.id }, expiresAt: next.undo.expiresAt });
   }
 
-  function restoreTask(notice: Notice) {
-    const deletion = committedState.current?.undo;
-    if (!deletion || deletion.task.id !== notice.undoTaskId) return;
-
+  function undoNotice(notice: Notice) {
+    const current = committedState.current;
+    const action = notice.undo;
     const at = Date.now();
-    if (!commitTaskAction({ type: 'undo', at })) return;
+    if (!current || !action || at >= notice.expiresAt || !canUndoNotice(notice, current)) return;
+
+    const next = commitTaskAction(action.kind === 'delete'
+      ? { type: 'undo', at }
+      : { type: 'toggle', id: action.taskId, at });
+    if (!next) return;
+
+    if (editingId === action.taskId && !filterTasks(next.tasks, filter).some((task) => task.id === editingId)) {
+      setForm(null);
+    }
 
     focusFilter();
     dismissNotice(notice.id);
-    if (at < deletion.expiresAt) showNotice({ message: '任务已恢复' });
+    showNotice({ message: action.kind === 'delete' ? '任务已恢复' : '已撤销状态更改' });
   }
 
   function moveTask(fromId: string, toId: string) {
@@ -352,20 +378,31 @@ export function App() {
         {notices.map((notice) => (
           <p key={notice.id}>
             {notice.message}
-            {undo && notice.undoTaskId === undo.task.id && '，可以撤销。'}
+            {canUndoNotice(notice, taskState) && '，可以撤销。'}
           </p>
         ))}
       </div>
       <div className="toast-stack">
-        {notices.map((notice) => (
-          <div className={notice.error ? 'toast toast-error' : 'toast'} key={notice.id}>
-            {!notice.error && !notice.undoTaskId && <span className="toast-mark" aria-hidden="true" />}
-            <span aria-hidden="true">{notice.message}</span>
-            {undo && notice.undoTaskId === undo.task.id && (
-              <button className="undo-button" type="button" onClick={() => restoreTask(notice)}>撤销</button>
-            )}
-          </div>
-        ))}
+        {notices.map((notice) => {
+          const title = notice.undo?.kind === 'completion'
+            ? tasks.find((task) => task.id === notice.undo?.taskId)?.title
+            : undefined;
+
+          return (
+            <div className={notice.error ? 'toast toast-error' : 'toast'} key={notice.id}>
+              {!notice.error && notice.undo?.kind !== 'delete' && <span className="toast-mark" aria-hidden="true" />}
+              <span aria-hidden="true">{notice.message}</span>
+              {canUndoNotice(notice, taskState) && (
+                <button
+                  className="undo-button"
+                  type="button"
+                  aria-label={title ? `撤销「${title}」的状态更改` : undefined}
+                  onClick={() => undoNotice(notice)}
+                >撤销</button>
+              )}
+            </div>
+          );
+        })}
       </div>
     </main>
   );
