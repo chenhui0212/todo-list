@@ -7,14 +7,15 @@ const task: Task = {
   title: '预约洗牙',
   description: '确认周六上午是否有空位',
   completed: true,
+  priority: 'high',
   createdAt: '2026-11-25T01:00:00.000Z',
   updatedAt: '2026-11-25T01:15:00.000Z',
 };
 
 describe('task storage', () => {
   it('round-trips ordered tasks under a versioned storage key', () => {
-    const tasks = [
-      { id: 'second', title: '买菜', completed: false, createdAt: task.updatedAt, updatedAt: task.updatedAt },
+    const tasks: Task[] = [
+      { id: 'second', title: '买菜', completed: false, priority: 'low', createdAt: task.updatedAt, updatedAt: task.updatedAt },
       task,
     ];
     const entries = new Map<string, string>();
@@ -26,6 +27,15 @@ describe('task storage', () => {
     expect(saveTasks(tasks, storage)).toBe(true);
     expect(entries.get(TASK_STORAGE_KEY)).toBe(JSON.stringify({ version: 1, tasks }));
     expect(readTasks(storage)).toStrictEqual(tasks);
+  });
+
+  it('defaults missing priorities to none while preserving existing priorities and order', () => {
+    const legacyTask = { ...task, id: 'legacy', priority: undefined };
+    const raw = JSON.stringify({ version: 1, tasks: [legacyTask, task] });
+    const storage = { getItem: () => raw, setItem: vi.fn() };
+
+    expect(readTasks(storage)).toStrictEqual([{ ...legacyTask, priority: 'none' }, task]);
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 
   it('loads an empty task list when the key is absent', () => {
@@ -50,6 +60,8 @@ describe('task storage', () => {
     { title: '\t' },
     { description: null },
     { completed: 'true' },
+    { priority: 'urgent' },
+    { priority: null },
     { createdAt: undefined },
     { createdAt: '2026-02-30T01:00:00.000Z' },
     { updatedAt: '2026-11-25T01:15:00' },

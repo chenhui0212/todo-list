@@ -1,7 +1,10 @@
+import type { TaskPriority } from './taskPriority'
+
 export interface Task {
   id: string
   title: string
   description?: string
+  priority: TaskPriority
   completed: boolean
   createdAt: string
   updatedAt: string
@@ -10,6 +13,7 @@ export interface Task {
 export interface TaskInput {
   title: string
   description: string
+  priority?: TaskPriority
 }
 
 export type TaskFilter = 'all' | 'active' | 'completed'
@@ -37,10 +41,10 @@ const undoDuration = 5_000
 
 export const initialTaskState: TaskState = { tasks: [], undo: null }
 
-function normalizeInput(input: TaskInput): Pick<Task, 'title' | 'description'> {
-  const title = input.title.trim()
+function normalizeInput(input: TaskInput, fallbackPriority: TaskPriority = 'none'): Pick<Task, 'title' | 'description' | 'priority'> {
+  const task = { title: input.title.trim(), priority: input.priority ?? fallbackPriority }
   const description = input.description.trim()
-  return description ? { title, description } : { title }
+  return description ? { ...task, description } : task
 }
 
 function replaceTask(state: TaskState, replacement: Task): TaskState {
@@ -67,9 +71,11 @@ export function taskReducer(state: TaskState, action: TaskAction): TaskState {
     }
     case 'edit': {
       const task = state.tasks.find((item) => item.id === action.id)
-      const input = normalizeInput(action.input)
-      if (!task || !input.title) return state
-      if (task.title === input.title && task.description === input.description) return state
+      if (!task) return state
+
+      const input = normalizeInput(action.input, task.priority)
+      if (!input.title) return state
+      if (task.title === input.title && task.description === input.description && task.priority === input.priority) return state
 
       return replaceTask(state, {
         id: task.id,

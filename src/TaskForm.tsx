@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { isTaskPriority, taskPriorityLabels } from './taskPriority';
+import type { TaskPriority } from './taskPriority';
 import type { Task, TaskInput } from './tasks';
 
 interface TaskFormProps {
@@ -14,6 +16,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
   const titleField = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
+  const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'none');
   const [titleError, setTitleError] = useState(false);
 
   useEffect(() => {
@@ -29,7 +32,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       return;
     }
 
-    onSave({ title, description });
+    onSave({ title, description, priority });
   }
 
   return (
@@ -60,6 +63,23 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
           placeholder="记录需要留意的细节"
           rows={3}
         />
+      </div>
+      <div className="field priority-field">
+        <label htmlFor={`${fieldId}-priority`}>优先级</label>
+        <div className="priority-control">
+          <select
+            id={`${fieldId}-priority`}
+            value={priority}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (isTaskPriority(value)) setPriority(value);
+            }}
+          >
+            {Object.entries(taskPriorityLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="form-actions">
         <button className="button button-secondary" type="button" onClick={onCancel}>取消</button>

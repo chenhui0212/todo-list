@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TaskForm } from './TaskForm';
+import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
 import { filterTasks, initialTaskState, taskReducer } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
@@ -227,7 +228,14 @@ export function App() {
                       />
                     </label>
                     <div className="task-copy">
-                      <p className="task-title">{task.title}</p>
+                      <div className="task-heading">
+                        <p className="task-title">{task.title}</p>
+                        {task.priority !== 'none' && (
+                          <span className={`task-priority task-priority-${task.priority}`}>
+                            {taskPriorityLabels[task.priority]}优先级
+                          </span>
+                        )}
+                      </div>
                       {task.description && <p className="task-description">{task.description}</p>}
                     </div>
                     <div className="task-actions">

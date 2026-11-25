@@ -25,7 +25,7 @@ body {
   background: radial-gradient(ellipse 65% 28rem at 48% 0, #f8faf5, transparent);
 }
 
-button, input, textarea { font: inherit; }
+button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 p, h1 { margin: 0; }
 
@@ -244,8 +244,23 @@ h1 {
 }
 
 .task-copy { padding-block: 9px; overflow-wrap: anywhere; }
+.task-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .task-title { font-weight: 650; line-height: 1.45; }
 .task-completed .task-title { color: var(--muted); text-decoration: line-through; }
+
+.task-priority {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.task-priority-high { background: #fde9ec; color: #8c303c; }
+.task-priority-medium { background: #fff1d9; color: #784b15; }
+.task-priority-low { background: #e8f2fb; color: #305575; }
+
 .task-description { margin-top: 5px; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
 .task-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 
@@ -279,7 +294,7 @@ h1 {
 .field label { font-size: .875rem; font-weight: 650; }
 .field label span { color: var(--muted); font-weight: 400; margin-left: 4px; }
 
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #bccfc0;
@@ -292,6 +307,24 @@ h1 {
 .field ::placeholder { color: #677d6f; }
 .field input[aria-invalid="true"] { border-color: var(--danger); }
 .field-error { color: var(--danger); font-size: .875rem; }
+
+.priority-field { justify-self: start; width: min(100%, 12rem); }
+.priority-control { position: relative; }
+.priority-control select { appearance: none; padding-right: 34px; }
+
+.priority-control::after {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
 .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 .toast-stack {

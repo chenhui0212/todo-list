@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { filterTasks, initialTaskState, taskReducer } from './tasks'
+import type { TaskPriority } from './taskPriority'
 import type { TaskState } from './tasks'
 
 const start = Date.UTC(2026, 10, 25, 1)
 const startIso = '2026-11-25T01:00:00.000Z'
 
-function addTask(state: TaskState, id: string, title = id, description = ''): TaskState {
-  return taskReducer(state, { type: 'add', id, input: { title, description }, at: start })
+function addTask(state: TaskState, id: string, title = id, description = '', priority?: TaskPriority): TaskState {
+  return taskReducer(state, { type: 'add', id, input: { title, description, priority }, at: start })
 }
 
 describe('taskReducer', () => {
@@ -17,14 +18,14 @@ describe('taskReducer', () => {
     const state = addTask(existing, 'newer', '  买菜  ', '   ')
 
     expect(state.tasks).toStrictEqual([
-      { id: 'newer', title: '买菜', completed: false, createdAt: startIso, updatedAt: startIso },
+      { id: 'newer', title: '买菜', priority: 'none', completed: false, createdAt: startIso, updatedAt: startIso },
       ...existing.tasks,
     ])
     expect(addTask(state, 'newer', '重复任务')).toBe(state)
   })
 
   it('preserves identity and creation time when changing content', () => {
-    const withDescription = addTask(initialTaskState, 'one', '预约洗牙', '记得问时间')
+    const withDescription = addTask(initialTaskState, 'one', '预约洗牙', '记得问时间', 'low')
     const state = addTask(withDescription, 'two')
     const edited = taskReducer(state, {
       type: 'edit', id: 'one', input: { title: '  预约复诊 ', description: '' }, at: start + 1_000,
@@ -35,6 +36,7 @@ describe('taskReducer', () => {
       {
         id: 'one',
         title: '预约复诊',
+        priority: 'low',
         completed: false,
         createdAt: startIso,
         updatedAt: '2026-11-25T01:00:01.000Z',
@@ -48,8 +50,27 @@ describe('taskReducer', () => {
     })).toBe(edited)
   })
 
+  it('updates the timestamp when changing only priority and can clear it', () => {
+    const state = addTask(initialTaskState, 'one', '预约', '', 'high')
+    expect(state.tasks[0].priority).toBe('high')
+
+    const changed = taskReducer(state, {
+      type: 'edit', id: 'one', input: { title: '预约', description: '', priority: 'medium' }, at: start + 1_000,
+    })
+    expect(changed.tasks[0]).toEqual({
+      ...state.tasks[0], priority: 'medium', updatedAt: '2026-11-25T01:00:01.000Z',
+    })
+
+    const cleared = taskReducer(changed, {
+      type: 'edit', id: 'one', input: { title: '预约', description: '', priority: 'none' }, at: start + 2_000,
+    })
+    expect(cleared.tasks[0]).toEqual({
+      ...state.tasks[0], priority: 'none', updatedAt: '2026-11-25T01:00:02.000Z',
+    })
+  })
+
   it('updates only the completion state and update time when toggling', () => {
-    const state = addTask(initialTaskState, 'one')
+    const state = addTask(initialTaskState, 'one', '预约', '', 'medium')
     const complete = taskReducer(state, { type: 'toggle', id: 'one', at: start + 1_000 })
     const incomplete = taskReducer(complete, { type: 'toggle', id: 'one', at: start + 2_000 })
 
@@ -63,7 +84,7 @@ describe('taskReducer', () => {
 
   it('restores the deleted record and its relative position after an insertion', () => {
     const first = addTask(initialTaskState, 'first')
-    const second = addTask(first, 'second')
+    const second = addTask(first, 'second', '买药', '', 'high')
     const complete = taskReducer(second, { type: 'toggle', id: 'second', at: start + 1_000 })
     const removed = taskReducer(complete, { type: 'delete', id: 'second', at: start + 2_000 })
 
