@@ -149,6 +149,60 @@ h1 {
   border-bottom: 1px solid var(--line);
 }
 
+.task-search { position: relative; flex-basis: 100%; }
+
+.task-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 62px 8px 38px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8faf8;
+  color: var(--ink);
+}
+
+.task-search input::placeholder { color: var(--muted); }
+.task-search input::-webkit-search-cancel-button { appearance: none; }
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  transform: translateY(-58%);
+  pointer-events: none;
+}
+
+.search-icon::after {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 6px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--muted);
+  transform: rotate(45deg);
+  transform-origin: left center;
+  content: "";
+}
+
+.clear-search {
+  position: absolute;
+  inset: 3px 4px 3px auto;
+  min-width: 48px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.clear-search:hover { background: var(--accent-soft); }
+
 .filters { display: flex; flex-wrap: wrap; gap: 5px; }
 
 .sort-control {

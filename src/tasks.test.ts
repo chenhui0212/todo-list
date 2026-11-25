@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterTasks, initialTaskState, sortTasksByPriority, taskReducer } from './tasks'
+import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer } from './tasks'
 import type { TaskPriority } from './taskPriority'
 import type { TaskState } from './tasks'
 
@@ -128,6 +128,25 @@ describe('filterTasks', () => {
     expect(filterTasks(tasks, 'all').map((task) => task.id)).toEqual(['third', 'second', 'first'])
     expect(filterTasks(tasks, 'active').map((task) => task.id)).toEqual(['third', 'first'])
     expect(filterTasks(tasks, 'completed').map((task) => task.id)).toEqual(['second'])
+  })
+})
+
+describe('searchTasks', () => {
+  it('matches title and description substrings in source order, ignoring case and surrounding spaces', () => {
+    const first = addTask(initialTaskState, 'description-match', '买菜', 'Bring the RECEIPT')
+    const second = addTask(first, 'no-match', '准备会议')
+    const { tasks } = addTask(second, 'title-match', 'Save an eReceipt')
+
+    expect(searchTasks(tasks, '  receipt  ').map((task) => task.id)).toEqual([
+      'title-match', 'description-match',
+    ])
+  })
+
+  it('keeps all tasks for blank queries and returns an empty list when no task matches', () => {
+    const { tasks } = addTask(initialTaskState, 'one', '买牛奶')
+
+    expect(searchTasks(tasks, ' \t\n ')).toBe(tasks)
+    expect(searchTasks(tasks, '会议')).toEqual([])
   })
 })
 

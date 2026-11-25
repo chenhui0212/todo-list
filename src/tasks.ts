@@ -129,6 +129,15 @@ export function filterTasks(tasks: Task[], filter: TaskFilter): Task[] {
   return tasks.filter((task) => task.completed === (filter === 'completed'))
 }
 
+export function searchTasks(tasks: Task[], query: string): Task[] {
+  const keyword = query.trim().toLowerCase()
+  if (!keyword) return tasks
+
+  return tasks.filter((task) => (
+    task.title.toLowerCase().includes(keyword) || task.description?.toLowerCase().includes(keyword)
+  ))
+}
+
 const priorityRank: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2, none: 3 }
 
 export function sortTasksByPriority(tasks: Task[]): Task[] {

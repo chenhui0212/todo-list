@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
-import { filterTasks, initialTaskState, sortTasksByPriority, taskReducer } from './tasks';
+import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
 import { useNotices } from './useNotices';
 import type { Notice } from './useNotices';
@@ -21,8 +21,10 @@ const emptyStates: Record<TaskFilter, { title: string; detail: string }> = {
   completed: { title: '还没有已完成的任务', detail: '勾选任务后，它会显示在这里。' },
 };
 
-function EmptyTasks({ filter }: { filter: TaskFilter }) {
-  const copy = emptyStates[filter];
+function EmptyTasks({ filter, searching }: { filter: TaskFilter; searching: boolean }) {
+  const copy = searching
+    ? { title: '没有匹配的任务', detail: '试试其他关键词或切换状态筛选。' }
+    : emptyStates[filter];
 
   return (
     <div className="empty-state">
@@ -45,17 +47,20 @@ export function App() {
   // Actions can use the latest committed tasks before React renders them.
   const committedState = useRef(storedState);
   const { tasks, undo } = storedState ?? initialTaskState;
+  const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortByPriority, setSortByPriority] = useState(false);
   const [form, setForm] = useState<ActiveForm | null>(null);
   const { notices, showNotice, dismissNotice } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
 
-  const filteredTasks = filterTasks(tasks, filter);
+  const matchingTasks = searchTasks(tasks, searchQuery);
+  const filteredTasks = filterTasks(matchingTasks, filter);
   const visible = sortByPriority ? sortTasksByPriority(filteredTasks) : filteredTasks;
-  const completed = tasks.filter((task) => task.completed).length;
-  const totals = { all: tasks.length, active: tasks.length - completed, completed };
+  const completed = matchingTasks.filter((task) => task.completed).length;
+  const totals = { all: matchingTasks.length, active: matchingTasks.length - completed, completed };
   const editingId = form?.kind === 'edit' ? form.taskId : null;
   const creating = form?.kind === 'create';
 
@@ -108,8 +113,15 @@ export function App() {
     formOpener.current?.focus();
   }
 
+  function updateSearch(nextQuery: string) {
+    if (editingId && !searchTasks(tasks, nextQuery).some((task) => task.id === editingId)) {
+      setForm(null);
+    }
+    setSearchQuery(nextQuery);
+  }
+
   function selectFilter(nextFilter: TaskFilter) {
-    if (editingId && !filterTasks(tasks, nextFilter).some((task) => task.id === editingId)) {
+    if (editingId && !filterTasks(matchingTasks, nextFilter).some((task) => task.id === editingId)) {
       setForm(null);
     }
     setFilter(nextFilter);
@@ -125,10 +137,16 @@ export function App() {
   }
 
   function editTask(task: Task, input: TaskInput) {
-    if (!commitTaskAction({ type: 'edit', id: task.id, input, at: Date.now() })) return;
+    const next = commitTaskAction({ type: 'edit', id: task.id, input, at: Date.now() });
+    if (!next) return;
 
     showNotice({ message: '修改已保存' });
-    closeForm();
+    if (searchTasks(next.tasks, searchQuery).some((item) => item.id === task.id)) {
+      closeForm();
+    } else {
+      setForm(null);
+      searchField.current?.focus();
+    }
   }
 
   function toggleTask(task: Task) {
@@ -191,6 +209,28 @@ export function App() {
 
       <section className="task-board" aria-label="任务列表">
         {storedState && <div className="board-header">
+          <div className="task-search">
+            <span className="search-icon" aria-hidden="true" />
+            <input
+              ref={searchField}
+              type="search"
+              aria-label="搜索任务"
+              placeholder="搜索任务标题或描述"
+              value={searchQuery}
+              onChange={(event) => updateSearch(event.currentTarget.value)}
+            />
+            {searchQuery && (
+              <button
+                className="clear-search"
+                type="button"
+                aria-label="清除搜索"
+                onClick={() => {
+                  updateSearch('');
+                  searchField.current?.focus();
+                }}
+              >清除</button>
+            )}
+          </div>
           <div className="filters" ref={filterGroup} role="group" aria-label="按状态筛选">
             {filters.map(({ value, label }) => (
               <button
@@ -225,7 +265,7 @@ export function App() {
             <p role="alert">无法读取已保存的任务。</p>
             <button className="button button-secondary" type="button" onClick={retryTaskLoad}>重试</button>
           </div>
-        ) : visible.length === 0 ? <EmptyTasks filter={filter} /> : (
+        ) : visible.length === 0 ? <EmptyTasks filter={filter} searching={Boolean(searchQuery.trim())} /> : (
           <ul className="task-list">
             {visible.map((task) => {
               const editing = editingId === task.id;
