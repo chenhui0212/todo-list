@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
-import { filterTasks, initialTaskState, taskReducer } from './tasks';
+import { filterTasks, initialTaskState, sortTasksByPriority, taskReducer } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
 import { useNotices } from './useNotices';
 import type { Notice } from './useNotices';
@@ -46,12 +46,14 @@ export function App() {
   const committedState = useRef(storedState);
   const { tasks, undo } = storedState ?? initialTaskState;
   const [filter, setFilter] = useState<TaskFilter>('all');
+  const [sortByPriority, setSortByPriority] = useState(false);
   const [form, setForm] = useState<ActiveForm | null>(null);
   const { notices, showNotice, dismissNotice } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
 
-  const visible = filterTasks(tasks, filter);
+  const filteredTasks = filterTasks(tasks, filter);
+  const visible = sortByPriority ? sortTasksByPriority(filteredTasks) : filteredTasks;
   const completed = tasks.filter((task) => task.completed).length;
   const totals = { all: tasks.length, active: tasks.length - completed, completed };
   const editingId = form?.kind === 'edit' ? form.taskId : null;
@@ -202,6 +204,19 @@ export function App() {
                 <span className="filter-count">{totals[value]}</span>
               </button>
             ))}
+          </div>
+          <div className="sort-control">
+            <label htmlFor="task-sort">排序</label>
+            <div className="select-control">
+              <select
+                id="task-sort"
+                value={sortByPriority ? 'priority' : 'default'}
+                onChange={(event) => setSortByPriority(event.currentTarget.value === 'priority')}
+              >
+                <option value="default">默认顺序</option>
+                <option value="priority">按优先级</option>
+              </select>
+            </div>
           </div>
         </div>}
 

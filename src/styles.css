@@ -141,11 +141,35 @@ h1 {
 }
 
 .board-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: 15px 19px;
   border-bottom: 1px solid var(--line);
 }
 
 .filters { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.sort-control select {
+  min-height: 42px;
+  padding-block: 6px;
+  padding-inline-start: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+}
 
 .filter-button {
   display: inline-flex;
@@ -309,10 +333,10 @@ h1 {
 .field-error { color: var(--danger); font-size: .875rem; }
 
 .priority-field { justify-self: start; width: min(100%, 12rem); }
-.priority-control { position: relative; }
-.priority-control select { appearance: none; padding-right: 34px; }
+.select-control { position: relative; }
+.select-control select { appearance: none; padding-inline-end: 34px; }
 
-.priority-control::after {
+.select-control::after {
   position: absolute;
   top: 50%;
   right: 14px;

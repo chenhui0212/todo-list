@@ -66,7 +66,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       </div>
       <div className="field priority-field">
         <label htmlFor={`${fieldId}-priority`}>优先级</label>
-        <div className="priority-control">
+        <div className="select-control">
           <select
             id={`${fieldId}-priority`}
             value={priority}

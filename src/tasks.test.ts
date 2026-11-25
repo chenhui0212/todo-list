@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterTasks, initialTaskState, taskReducer } from './tasks'
+import { filterTasks, initialTaskState, sortTasksByPriority, taskReducer } from './tasks'
 import type { TaskPriority } from './taskPriority'
 import type { TaskState } from './tasks'
 
@@ -128,5 +128,25 @@ describe('filterTasks', () => {
     expect(filterTasks(tasks, 'all').map((task) => task.id)).toEqual(['third', 'second', 'first'])
     expect(filterTasks(tasks, 'active').map((task) => task.id)).toEqual(['third', 'first'])
     expect(filterTasks(tasks, 'completed').map((task) => task.id)).toEqual(['second'])
+  })
+})
+
+describe('sortTasksByPriority', () => {
+  it('orders all priority levels, preserving ties and the source order', () => {
+    const entries: [string, TaskPriority][] = [
+      ['low', 'low'],
+      ['high-z', 'high'],
+      ['none', 'none'],
+      ['medium', 'medium'],
+      ['high-a', 'high'],
+    ]
+    const tasks = entries.map(([id, priority]) => ({
+      id, title: id, priority, completed: false, createdAt: startIso, updatedAt: startIso,
+    }))
+
+    expect(sortTasksByPriority(tasks).map((task) => task.id)).toEqual([
+      'high-z', 'high-a', 'medium', 'low', 'none',
+    ])
+    expect(tasks.map((task) => task.id)).toEqual(entries.map(([id]) => id))
   })
 })

@@ -128,3 +128,9 @@ export function filterTasks(tasks: Task[], filter: TaskFilter): Task[] {
   if (filter === 'all') return tasks
   return tasks.filter((task) => task.completed === (filter === 'completed'))
 }
+
+const priorityRank: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2, none: 3 }
+
+export function sortTasksByPriority(tasks: Task[]): Task[] {
+  return [...tasks].sort((first, second) => priorityRank[first.priority] - priorityRank[second.priority])
+}
