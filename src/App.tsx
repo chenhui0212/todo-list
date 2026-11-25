@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TaskForm } from './TaskForm';
+import { readTasks, saveTasks } from './taskStorage';
 import { filterTasks, initialTaskState, taskReducer } from './tasks';
-import type { Task, TaskFilter, TaskInput } from './tasks';
+import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
 
 type ActiveForm = { kind: 'create' } | { kind: 'edit'; taskId: string };
 
@@ -31,20 +32,44 @@ function EmptyTasks({ filter }: { filter: TaskFilter }) {
   );
 }
 
+function loadTaskState(): TaskState | null {
+  const tasks = readTasks();
+  return tasks === null ? null : { tasks, undo: null };
+}
+
 export function App() {
-  const [{ tasks, undo }, dispatch] = useReducer(taskReducer, initialTaskState);
+  const [storedState, setStoredState] = useState(loadTaskState);
+  // Actions can use the latest committed tasks before React renders them.
+  const committedState = useRef(storedState);
+  const { tasks, undo } = storedState ?? initialTaskState;
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [form, setForm] = useState<ActiveForm | null>(null);
-  const [notice, setNotice] = useState<{ message: string } | null>(null);
+  const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
   const formOpener = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
-  const nextTaskId = useRef(0);
 
   const visible = filterTasks(tasks, filter);
   const completed = tasks.filter((task) => task.completed).length;
   const totals = { all: tasks.length, active: tasks.length - completed, completed };
   const editingId = form?.kind === 'edit' ? form.taskId : null;
   const creating = form?.kind === 'create';
+
+  const commitTaskAction = useCallback((action: TaskAction) => {
+    const previous = committedState.current;
+    if (!previous) return false;
+
+    const next = taskReducer(previous, action);
+    if (next.tasks !== previous.tasks && !saveTasks(next.tasks)) {
+      setNotice({ message: '无法保存任务，请重试。', error: true });
+      return false;
+    }
+
+    if (next !== previous) {
+      committedState.current = next;
+      setStoredState(next);
+    }
+    return true;
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -57,11 +82,19 @@ export function App() {
     if (!undo) return;
 
     const timeout = window.setTimeout(
-      () => dispatch({ type: 'expireUndo', at: undo.expiresAt }),
+      () => commitTaskAction({ type: 'expireUndo', at: undo.expiresAt }),
       Math.max(0, undo.expiresAt - Date.now()),
     );
     return () => window.clearTimeout(timeout);
-  }, [undo]);
+  }, [undo, commitTaskAction]);
+
+  function retryTaskLoad() {
+    const restored = loadTaskState();
+    if (!restored) return;
+
+    committedState.current = restored;
+    setStoredState(restored);
+  }
 
   function openForm(nextForm: ActiveForm, opener: HTMLButtonElement) {
     formOpener.current = opener;
@@ -85,39 +118,44 @@ export function App() {
   }
 
   function addTask(input: TaskInput) {
-    nextTaskId.current += 1;
-    dispatch({ type: 'add', id: String(nextTaskId.current), input, at: Date.now() });
+    const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    if (!commitTaskAction({ type: 'add', id, input, at: Date.now() })) return;
+
     if (filter === 'completed') setFilter('active');
     setNotice({ message: '任务已添加' });
     closeForm();
   }
 
   function editTask(task: Task, input: TaskInput) {
-    dispatch({ type: 'edit', id: task.id, input, at: Date.now() });
+    if (!commitTaskAction({ type: 'edit', id: task.id, input, at: Date.now() })) return;
+
     setNotice({ message: '修改已保存' });
     closeForm();
   }
 
   function toggleTask(task: Task) {
+    if (!commitTaskAction({ type: 'toggle', id: task.id, at: Date.now() })) return;
+
     if (filter !== 'all') {
       focusFilter();
       if (editingId === task.id) setForm(null);
     }
-    dispatch({ type: 'toggle', id: task.id, at: Date.now() });
   }
 
   function deleteTask(task: Task) {
+    if (!commitTaskAction({ type: 'delete', id: task.id, at: Date.now() })) return;
+
     focusFilter();
     if (editingId === task.id) setForm(null);
     setNotice(null);
-    dispatch({ type: 'delete', id: task.id, at: Date.now() });
   }
 
   function restoreTask() {
     const at = Date.now();
+    if (!commitTaskAction({ type: 'undo', at })) return;
+
     focusFilter();
     if (undo && at < undo.expiresAt) setNotice({ message: '任务已恢复' });
-    dispatch({ type: 'undo', at });
   }
 
   return (
@@ -127,12 +165,13 @@ export function App() {
           <span className="title-mark" aria-hidden="true"><span /></span>
           <div>
             <h1>我的待办</h1>
-            <p className="session-note">任务保存在当前页面，刷新后会清空。</p>
+            <p className="session-note">任务会自动保存在此浏览器中。</p>
           </div>
         </div>
         <button
           className="button button-primary add-button"
           type="button"
+          disabled={storedState === null}
           aria-expanded={creating}
           aria-controls={creating ? 'create-task-form' : undefined}
           onClick={(event) => openForm({ kind: 'create' }, event.currentTarget)}
@@ -147,7 +186,7 @@ export function App() {
       )}
 
       <section className="task-board" aria-label="任务列表">
-        <div className="board-header">
+        {storedState && <div className="board-header">
           <div className="filters" ref={filterGroup} role="group" aria-label="按状态筛选">
             {filters.map(({ value, label }) => (
               <button
@@ -162,9 +201,14 @@ export function App() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
-        {visible.length === 0 ? <EmptyTasks filter={filter} /> : (
+        {storedState === null ? (
+          <div className="storage-error">
+            <p role="alert">无法读取已保存的任务。</p>
+            <button className="button button-secondary" type="button" onClick={retryTaskLoad}>重试</button>
+          </div>
+        ) : visible.length === 0 ? <EmptyTasks filter={filter} /> : (
           <ul className="task-list">
             {visible.map((task) => {
               const editing = editingId === task.id;
@@ -221,7 +265,12 @@ export function App() {
         {notice?.message ?? (undo ? '任务已删除，可以撤销。' : '')}
       </div>
       <div className="toast-stack">
-        {notice && <div className="toast" aria-hidden="true"><span className="toast-mark" />{notice.message}</div>}
+        {notice && (
+          <div className={notice.error ? 'toast toast-error' : 'toast'} aria-hidden="true">
+            {!notice.error && <span className="toast-mark" />}
+            {notice.message}
+          </div>
+        )}
         {undo && (
           <div className="toast">
             <span aria-hidden="true">任务已删除</span>

@@ -110,6 +110,7 @@ h1 {
 }
 
 .button-primary:hover { background: var(--accent-hover); }
+.button-primary:disabled { background: #526d5b; box-shadow: none; cursor: not-allowed; }
 .button-secondary { background: var(--paper); color: var(--ink); border-color: var(--line); }
 .button-secondary:hover { background: #f1f6f2; }
 .add-button { padding-inline: 17px; }
@@ -212,6 +213,15 @@ h1 {
 .empty-title { font-size: 1.125rem; font-weight: 700; }
 .empty-detail { color: var(--muted); margin-top: 6px; line-height: 1.65; }
 
+.storage-error {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 54px 24px;
+  color: var(--danger);
+  text-align: center;
+}
+
 .task-list { list-style: none; margin: 0; padding: 0 18px; }
 .task + .task { border-top: 1px solid var(--line); }
 
@@ -311,6 +321,7 @@ h1 {
 }
 
 .toast-mark { width: 7px; height: 12px; border-width: 0 2px 2px 0; color: #ade2bb; }
+.toast-error { background: #912d36; }
 
 .undo-button {
   min-height: 34px;
