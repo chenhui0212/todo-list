@@ -212,12 +212,82 @@ h1 {
 
 .sort-control select {
   min-height: 38px;
+  min-width: 100px;
   padding-block: 4px;
   padding-inline-start: 8px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--paper);
   color: var(--ink);
+  cursor: pointer;
+}
+
+.sort-control select:hover { background: #f2f7f3; }
+.sort-control select:focus { outline: none; }
+.sort-control select:focus-visible { outline: 1px solid #739383; outline-offset: -1px; }
+
+.select-control { position: relative; }
+.select-control select { appearance: none; padding-inline-end: 34px; }
+
+.select-control::after {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .sort-control select, .sort-control select::picker(select) { appearance: base-select; }
+  .sort-control .select-control::after { content: none; }
+  .sort-control select { align-items: center; padding-inline: 10px; }
+  .sort-control select:open { background: #f2f7f3; }
+
+  .sort-control select::picker-icon {
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    margin-inline-start: 8px;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+    content: "";
+  }
+
+  .sort-control select:open::picker-icon { transform: translateY(2px) rotate(225deg); }
+
+  .sort-control select::picker(select) {
+    position-area: block-end span-inline-start;
+    justify-self: end;
+    min-width: 144px;
+    margin-block-start: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: 0 5px 18px #19392a24;
+  }
+
+  .sort-control option {
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    outline: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .sort-control option:hover { background: #f2f7f3; }
+  .sort-control option:checked { background: var(--accent-soft); color: var(--accent); }
+  .sort-control option:focus-visible { outline: 1px solid #739383; outline-offset: -1px; }
+  .sort-control option::checkmark { order: 1; margin-inline-start: auto; content: "✓"; }
 }
 
 .filter-button {
@@ -639,22 +709,6 @@ h1 {
 .field input[aria-invalid="true"] { border-color: var(--danger); }
 .field-error { color: var(--danger); font-size: .875rem; }
 
-.select-control { position: relative; }
-.select-control select { appearance: none; padding-inline-end: 34px; }
-
-.select-control::after {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  width: 8px;
-  height: 8px;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-75%) rotate(45deg);
-  pointer-events: none;
-  content: "";
-}
-
 .form-actions { display: flex; gap: 5px; }
 
 .toast-viewport {
@@ -747,13 +801,14 @@ h1 {
   .icon-button, .field input, .description-editor { min-height: 44px; }
   .drag-handle, .completion-control, .task-more { height: 40px; }
   .completion-control, .task-more { width: 40px; }
-  .action-button { min-height: 44px; }
+  .action-button, .sort-control select, .sort-control option { min-height: 44px; }
 }
 
 @media (forced-colors: active) {
   .completion-control input { position: static; width: 20px; height: 20px; opacity: 1; }
   .completion-box { display: none; }
   :is(.task-search input, .field input, .description-editor):focus { outline: 1px solid Highlight; outline-offset: -1px; }
+  .sort-control select:focus-visible, .sort-control option:focus-visible { outline-color: Highlight; }
 }
 
 @media (prefers-reduced-motion: reduce) {
