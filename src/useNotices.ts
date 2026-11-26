@@ -5,7 +5,7 @@ const defaultNoticeDuration = 2600;
 
 export type NoticeUndo =
   | { kind: 'delete'; taskId: string }
-  | { kind: 'completion'; taskId: string; completed: boolean };
+  | { kind: 'completion'; taskId: string };
 
 interface NoticeInput {
   message: string;
@@ -32,21 +32,18 @@ export function useNotices() {
     };
 
     setNotices((current) => {
-      const active = current.filter((item) => item.expiresAt > now);
-      const undo = notice.undo;
-      const updated = undo
-        ? active.map((item) => (
-            item.undo?.kind === 'completion' && item.undo.taskId === undo.taskId
-              ? { ...item, undo: undefined }
-              : item
-          ))
-        : active;
-      return [...updated, notice].slice(-noticeLimit);
+      const active = current.filter((item) => (
+        item.expiresAt > now && !(item.undo?.kind === 'completion' && item.undo.taskId === notice.undo?.taskId)
+      ));
+      return [...active, notice].slice(-noticeLimit);
     });
   }, []);
 
-  const dismissNotice = useCallback((id: number) => {
-    setNotices((current) => current.filter((notice) => notice.id !== id));
+  const dismissNotices = useCallback((matches: (notice: Notice) => boolean) => {
+    setNotices((current) => {
+      const remaining = current.filter((notice) => !matches(notice));
+      return remaining.length === current.length ? current : remaining;
+    });
   }, []);
 
   useEffect(() => {
@@ -60,5 +57,5 @@ export function useNotices() {
     return () => window.clearTimeout(timeout);
   }, [notices]);
 
-  return { notices, showNotice, dismissNotice };
+  return { notices, showNotice, dismissNotices };
 }

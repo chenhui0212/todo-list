@@ -38,7 +38,7 @@ function canUndoNotice(notice: Notice, state: TaskState) {
   if (!action) return false;
   if (action.kind === 'delete') return state.undo?.task.id === action.taskId;
 
-  return state.tasks.some((task) => task.id === action.taskId && task.completed === action.completed);
+  return state.tasks.some((task) => task.id === action.taskId && task.completed);
 }
 
 export function App() {
@@ -51,7 +51,7 @@ export function App() {
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortByPriority, setSortByPriority] = useState(false);
   const [form, setForm] = useState<ActiveForm | null>(null);
-  const { notices, showNotice, dismissNotice } = useNotices();
+  const { notices, showNotice, dismissNotices } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
@@ -168,11 +168,15 @@ export function App() {
     const updatedTask = next?.tasks.find((item) => item.id === task.id);
     if (!updatedTask) return;
 
-    showNotice({
-      message: updatedTask.completed ? '任务已完成' : '任务已标记为未完成',
-      undo: { kind: 'completion', taskId: task.id, completed: updatedTask.completed },
-      expiresAt: at + undoDuration,
-    });
+    if (updatedTask.completed) {
+      showNotice({
+        message: '任务已完成',
+        undo: { kind: 'completion', taskId: task.id },
+        expiresAt: at + undoDuration,
+      });
+    } else {
+      dismissNotices((notice) => notice.undo?.kind === 'completion' && notice.undo.taskId === task.id);
+    }
 
     if (filter !== 'all') {
       focusFilter();
@@ -206,8 +210,8 @@ export function App() {
     }
 
     focusFilter();
-    dismissNotice(notice.id);
-    showNotice({ message: action.kind === 'delete' ? '任务已恢复' : '已撤销状态更改' });
+    dismissNotices((item) => item.id === notice.id);
+    if (action.kind === 'delete') showNotice({ message: '任务已恢复' });
   }
 
   function moveTask(fromId: string, toId: string) {
