@@ -222,15 +222,16 @@ export function App() {
           <h1>我的待办</h1>
         </div>
         <button
-          className="button button-primary add-button"
+          className="button button-primary icon-button"
           type="button"
           disabled={storedState === null}
+          aria-label="新增任务"
+          title="新增任务"
           aria-expanded={creating}
           aria-controls={creating ? 'create-task-form' : undefined}
           onClick={(event) => openForm({ kind: 'create' }, event.currentTarget)}
         >
           <span className="plus-icon" aria-hidden="true" />
-          新增任务
         </button>
       </header>
 

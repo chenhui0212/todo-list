@@ -66,7 +66,7 @@ p, h1 { margin: 0; }
   background: var(--accent);
 }
 
-.title-mark span, .toast-mark {
+.title-mark span, .toast-mark, .check-icon {
   width: 8px;
   height: 14px;
   border: solid currentColor;
@@ -105,7 +105,13 @@ h1 {
 .button-primary:disabled { background: #526d5b; box-shadow: none; cursor: not-allowed; }
 .button-secondary { background: var(--paper); color: var(--ink); border-color: var(--line); }
 .button-secondary:hover { background: #f1f6f2; }
-.add-button { padding-inline: 12px; }
+
+.icon-button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
 
 .plus-icon {
   position: relative;
@@ -117,13 +123,13 @@ h1 {
 .plus-icon::before, .plus-icon::after {
   position: absolute;
   inset: 6px 1px auto;
-  height: 2px;
+  border-top: 2px solid currentColor;
   border-radius: 1px;
-  background: currentColor;
   content: "";
 }
 
 .plus-icon::after { transform: rotate(90deg); }
+.close-icon { transform: rotate(45deg); }
 
 .task-board {
   border: 1px solid var(--line);
@@ -317,17 +323,17 @@ h1 {
   cursor: pointer;
 }
 
-.completion-control[data-priority="high"] {
+:is(.completion-control, .quick-add-priority-tag)[data-priority="high"] {
   --priority-color: #e24857;
   --priority-tint: #fce8ec;
 }
 
-.completion-control[data-priority="medium"] {
+:is(.completion-control, .quick-add-priority-tag)[data-priority="medium"] {
   --priority-color: #cf6a0b;
   --priority-tint: #ffefd9;
 }
 
-.completion-control[data-priority="low"] {
+:is(.completion-control, .quick-add-priority-tag)[data-priority="low"] {
   --priority-color: #2682d8;
   --priority-tint: #e5f2ff;
 }
@@ -461,18 +467,21 @@ h1 {
 
 .task-more:hover, .task-more[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 
-.task-action-menu {
+.task-action-menu, .quick-add-menu {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: calc(100% + 4px);
   z-index: 3;
   display: grid;
-  min-width: 112px;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
   box-shadow: 0 5px 18px #19392a24;
+}
+
+.task-action-menu {
+  inset-block-start: 0;
+  inset-inline-end: calc(100% + 4px);
+  min-width: 112px;
 }
 
 .action-button {
@@ -487,7 +496,7 @@ h1 {
   text-align: start;
 }
 
-.action-button:hover, .action-button[aria-expanded="true"] { background: #e8f3ea; }
+.action-button:hover, .action-button[aria-expanded="true"], .action-button[aria-current="true"] { background: #e8f3ea; }
 .delete-button { color: var(--danger); }
 .delete-button:hover { background: #fbecee; }
 
@@ -501,24 +510,93 @@ h1 {
   margin-bottom: 17px;
 }
 
-.page > .task-form { margin-bottom: 20px; }
-
 .quick-add-form {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border-radius: 12px;
 }
 
-.quick-add-form > .field, .task-form-details { grid-column: 1 / -1; }
-.quick-add-form .form-actions { grid-column: 2; }
+.quick-add-form > .field, .quick-add-form .task-form-details { grid-column: 1 / -1; }
+.quick-add-form .form-actions { flex-wrap: nowrap; gap: 5px; }
 
 .quick-add-options {
-  align-self: start;
-  padding-inline: 10px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+}
+
+.quick-add-priority-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: 9px;
+  border-radius: 999px;
+  background: var(--priority-tint);
+  color: var(--ink);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+
+.quick-add-clear-priority {
+  width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
   background: transparent;
+  color: inherit;
+}
+
+.quick-add-clear-priority:hover { background: #fff9; }
+
+.quick-add-menu {
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  min-width: 116px;
+}
+
+.quick-add-priority { position: relative; }
+
+.quick-add-priority-menu {
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + 8px);
+  min-width: 78px;
+}
+
+.quick-add-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.quick-add-menu-label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+
+.quick-add-menu-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quick-add-utility {
+  background: transparent;
+  color: var(--muted);
+}
+
+.quick-add-utility:hover, .quick-add-utility[aria-expanded="true"] {
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
-.quick-add-options:hover, .quick-add-options[aria-expanded="true"] { background: var(--accent-soft); }
 .task-form-details { display: grid; gap: 17px; }
 
 .field { display: grid; gap: 7px; }
@@ -534,8 +612,17 @@ h1 {
   color: var(--ink);
 }
 
+.quick-add-form .field { gap: 4px; }
+.quick-add-form .field :is(input, textarea) { min-height: 36px; padding-block: 6px; }
 .field textarea { resize: vertical; }
+.quick-add-form textarea { field-sizing: content; max-height: 10rem; }
 .field ::placeholder { color: #677d6f; }
+
+:is(.task-search input, .field input, .field textarea):focus {
+  border-color: #739383;
+  outline: none;
+}
+
 .field input[aria-invalid="true"] { border-color: var(--danger); }
 .field-error { color: var(--danger); font-size: .875rem; }
 
@@ -621,10 +708,12 @@ h1 {
   .filter-button { padding-inline: 5px; }
   .task-list { padding-inline: 8px; }
   .task-row { column-gap: 5px; }
-  .task-form { padding: 15px; }
+  .task-form:not(.quick-add-form) { padding: 15px; }
 }
 
 @media (pointer: coarse) {
+  .icon-button { width: 44px; }
+  .icon-button, .quick-add-form .field :is(input, textarea) { min-height: 44px; }
   .drag-handle, .completion-control, .task-more { height: 40px; }
   .completion-control, .task-more { width: 40px; }
   .action-button { min-height: 44px; }
@@ -633,6 +722,7 @@ h1 {
 @media (forced-colors: active) {
   .completion-control input { position: static; width: 20px; height: 20px; opacity: 1; }
   .completion-box { display: none; }
+  :is(.task-search input, .field input, .field textarea):focus { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

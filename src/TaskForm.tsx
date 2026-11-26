@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
+import { QuickAddOptions } from './QuickAddOptions';
 import { isTaskPriority, taskPriorityLabels } from './taskPriority';
 import type { TaskPriority } from './taskPriority';
 import type { Task, TaskInput } from './tasks';
@@ -14,17 +15,21 @@ interface TaskFormProps {
 export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
   const fieldId = useId();
   const titleField = useRef<HTMLInputElement>(null);
+  const descriptionField = useRef<HTMLTextAreaElement>(null);
   const confirmingComposition = useRef(false);
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'none');
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [descriptionVisible, setDescriptionVisible] = useState(false);
   const [titleError, setTitleError] = useState(false);
-  const detailsId = `${fieldId}-details`;
 
   useEffect(() => {
     titleField.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (descriptionVisible) descriptionField.current?.focus();
+  }, [descriptionVisible]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +48,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       setTitle('');
       setDescription('');
       setPriority('none');
-      setDetailsExpanded(false);
+      setDescriptionVisible(false);
       setTitleError(false);
       titleField.current?.focus();
     }
@@ -76,7 +81,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       noValidate
     >
       <div className="field">
-        <label htmlFor={`${fieldId}-title`}>任务标题</label>
+        <label className={task ? undefined : 'sr-only'} htmlFor={`${fieldId}-title`}>任务标题</label>
         <input
           id={`${fieldId}-title`}
           ref={titleField}
@@ -87,59 +92,82 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
           }}
           aria-invalid={titleError || undefined}
           aria-describedby={titleError ? `${fieldId}-error` : undefined}
-          placeholder="例如：预约牙科检查"
+          placeholder={task ? '例如：预约牙科检查' : '任务标题'}
           required
         />
         {titleError && <p className="field-error" id={`${fieldId}-error`} role="alert">请输入任务标题。</p>}
       </div>
-      {!task && (
-        <button
-          className="button quick-add-options"
-          type="button"
-          aria-expanded={detailsExpanded}
-          aria-controls={detailsExpanded ? detailsId : undefined}
-          onClick={() => setDetailsExpanded(!detailsExpanded)}
-        >更多设置</button>
-      )}
-      {(task || detailsExpanded) && (
-        <div className="task-form-details" id={detailsId}>
+      {(task || descriptionVisible) && (
+        <div className="task-form-details">
           <div className="field">
-            <label htmlFor={`${fieldId}-description`}>任务描述 <span>选填</span></label>
+            <label className={task ? undefined : 'sr-only'} htmlFor={`${fieldId}-description`}>
+              {task ? <>任务描述 <span>选填</span></> : '描述'}
+            </label>
             <textarea
               id={`${fieldId}-description`}
+              ref={descriptionField}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="记录需要留意的细节"
-              rows={3}
+              placeholder={task ? '记录需要留意的细节' : '描述'}
+              rows={task ? 3 : 2}
             />
           </div>
-          <div className="field priority-field">
-            <label htmlFor={`${fieldId}-priority`}>优先级</label>
-            <div className="select-control">
-              <select
-                id={`${fieldId}-priority`}
-                value={priority}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  if (isTaskPriority(value)) setPriority(value);
-                }}
-              >
-                {Object.entries(taskPriorityLabels).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
+          {task && (
+            <div className="field priority-field">
+              <label htmlFor={`${fieldId}-priority`}>优先级</label>
+              <div className="select-control">
+                <select
+                  id={`${fieldId}-priority`}
+                  value={priority}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    if (isTaskPriority(value)) setPriority(value);
+                  }}
+                >
+                  {Object.entries(taskPriorityLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
+      {!task && (
+        <QuickAddOptions
+          priority={priority}
+          onAddDescription={descriptionVisible ? undefined : () => setDescriptionVisible(true)}
+          onSelectPriority={setPriority}
+        />
+      )}
       <div className="form-actions">
-        <button
-          className="button button-secondary"
-          type="button"
-          aria-keyshortcuts={task ? undefined : 'Escape'}
-          onClick={onCancel}
-        >{task ? '取消' : '关闭'}</button>
-        <button className="button button-primary" type="submit">{task ? '保存修改' : '添加任务'}</button>
+        {task ? (
+          <>
+            <button className="button button-secondary" type="button" onClick={onCancel}>取消</button>
+            <button className="button button-primary" type="submit">保存修改</button>
+          </>
+        ) : (
+          <>
+            <button
+              className="button icon-button quick-add-utility"
+              type="button"
+              aria-label="取消"
+              aria-keyshortcuts="Escape"
+              title="取消（Esc）"
+              onClick={onCancel}
+            >
+              <span className="plus-icon close-icon" aria-hidden="true" />
+            </button>
+            <button
+              className="button button-primary icon-button"
+              type="submit"
+              aria-label="添加任务"
+              title="添加任务（Enter）"
+            >
+              <span className="check-icon" aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
     </form>
   );
