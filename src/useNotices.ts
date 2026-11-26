@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const noticeLimit = 5;
 const defaultNoticeDuration = 2600;
+export const noticeMotionDuration = 240;
 
 export type NoticeUndo =
   | { kind: 'delete'; taskId: string }
@@ -19,8 +19,13 @@ export interface Notice extends NoticeInput {
   expiresAt: number;
 }
 
+interface NoticeDisplay {
+  current: Notice | null;
+  outgoing: Notice | null;
+}
+
 export function useNotices() {
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const [{ current, outgoing }, setDisplay] = useState<NoticeDisplay>({ current: null, outgoing: null });
   const nextNoticeId = useRef(0);
 
   const showNotice = useCallback((input: NoticeInput) => {
@@ -31,31 +36,42 @@ export function useNotices() {
       expiresAt: input.expiresAt ?? now + defaultNoticeDuration,
     };
 
-    setNotices((current) => {
-      const active = current.filter((item) => (
-        item.expiresAt > now && !(item.undo?.kind === 'completion' && item.undo.taskId === notice.undo?.taskId)
-      ));
-      return [...active, notice].slice(-noticeLimit);
-    });
+    setDisplay(({ current }) => ({
+      current: notice,
+      outgoing: current && current.expiresAt > now ? current : null,
+    }));
   }, []);
 
   const dismissNotices = useCallback((matches: (notice: Notice) => boolean) => {
-    setNotices((current) => {
-      const remaining = current.filter((notice) => !matches(notice));
-      return remaining.length === current.length ? current : remaining;
+    setDisplay((display) => {
+      const { current, outgoing } = display;
+      const next = {
+        current: current && matches(current) ? null : current,
+        outgoing: outgoing && matches(outgoing) ? null : outgoing,
+      };
+      return next.current === current && next.outgoing === outgoing ? display : next;
     });
   }, []);
 
   useEffect(() => {
-    if (notices.length === 0) return;
+    if (!current) return;
 
-    const earliestDeadline = Math.min(...notices.map((notice) => notice.expiresAt));
-    const timeout = window.setTimeout(() => {
-      const now = Date.now();
-      setNotices((current) => current.filter((notice) => notice.expiresAt > now));
-    }, Math.max(0, earliestDeadline - Date.now()));
+    const timeout = window.setTimeout(
+      () => dismissNotices((notice) => notice.id === current.id),
+      Math.max(0, current.expiresAt - Date.now()),
+    );
     return () => window.clearTimeout(timeout);
-  }, [notices]);
+  }, [current, dismissNotices]);
 
-  return { notices, showNotice, dismissNotices };
+  useEffect(() => {
+    if (!outgoing) return;
+
+    const timeout = window.setTimeout(
+      () => dismissNotices((notice) => notice.id === outgoing.id),
+      noticeMotionDuration,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [outgoing, dismissNotices]);
+
+  return { current, outgoing, showNotice, dismissNotices };
 }

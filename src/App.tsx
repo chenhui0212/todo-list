@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { SortableTaskList } from './SortableTaskList';
 import { TaskActions } from './TaskActions';
 import { TaskDescription } from './TaskDescription';
@@ -7,7 +8,7 @@ import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
 import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer, undoDuration } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
-import { useNotices } from './useNotices';
+import { noticeMotionDuration, useNotices } from './useNotices';
 import type { Notice } from './useNotices';
 
 type ActiveForm = { kind: 'create' } | { kind: 'edit'; taskId: string };
@@ -51,7 +52,7 @@ export function App() {
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sortByPriority, setSortByPriority] = useState(false);
   const [form, setForm] = useState<ActiveForm | null>(null);
-  const { notices, showNotice, dismissNotices } = useNotices();
+  const { current: currentNotice, outgoing: outgoingNotice, showNotice, dismissNotices } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
@@ -66,13 +67,13 @@ export function App() {
   const creating = form?.kind === 'create';
   const reorderHint = sortByPriority && visible.length > 1 ? '切回默认顺序可拖动任务。' : undefined;
 
-  const commitTaskAction = useCallback((action: TaskAction) => {
+  const commitTaskAction = useCallback((action: TaskAction, retry?: Pick<Notice, 'undo' | 'expiresAt'>) => {
     const previous = committedState.current;
     if (!previous) return null;
 
     const next = taskReducer(previous, action);
     if (next.tasks !== previous.tasks && !saveTasks(next.tasks)) {
-      showNotice({ message: '无法保存任务，请重试。', error: true });
+      showNotice({ ...retry, message: '无法保存任务，请重试。', error: true });
       return null;
     }
 
@@ -200,9 +201,10 @@ export function App() {
     const at = Date.now();
     if (!current || !action || at >= notice.expiresAt || !canUndoNotice(notice, current)) return;
 
-    const next = commitTaskAction(action.kind === 'delete'
-      ? { type: 'undo', at }
-      : { type: 'toggle', id: action.taskId, at });
+    const next = commitTaskAction(
+      action.kind === 'delete' ? { type: 'undo', at } : { type: 'toggle', id: action.taskId, at },
+      { undo: action, expiresAt: notice.expiresAt },
+    );
     if (!next) return;
 
     if (editingId === action.taskId && !filterTasks(next.tasks, filter).some((task) => task.id === editingId)) {
@@ -210,8 +212,8 @@ export function App() {
     }
 
     focusFilter();
-    dismissNotices((item) => item.id === notice.id);
     if (action.kind === 'delete') showNotice({ message: '任务已恢复' });
+    else dismissNotices((item) => item.id === notice.id);
   }
 
   function moveTask(fromId: string, toId: string) {
@@ -371,31 +373,39 @@ export function App() {
       </section>
 
       <div className="sr-only" role="status" aria-atomic="false" aria-relevant="additions">
-        {notices.map((notice) => (
-          <p key={notice.id}>
-            {notice.message}
-            {canUndoNotice(notice, taskState) && '，可以撤销。'}
+        {currentNotice && (
+          <p key={currentNotice.id}>
+            {currentNotice.message}
+            {canUndoNotice(currentNotice, taskState) && '，可以撤销。'}
           </p>
-        ))}
+        )}
       </div>
-      <div className="toast-stack">
-        {notices.map((notice) => {
+      <div className="toast-viewport" style={{ '--toast-motion-duration': `${noticeMotionDuration}ms` } as CSSProperties}>
+        {[outgoingNotice, currentNotice].filter((notice) => notice !== null).map((notice) => {
+          const outgoing = notice === outgoingNotice;
           const title = notice.undo?.kind === 'completion'
             ? tasks.find((task) => task.id === notice.undo?.taskId)?.title
             : undefined;
 
           return (
-            <div className={notice.error ? 'toast toast-error' : 'toast'} key={notice.id}>
-              {!notice.error && notice.undo?.kind !== 'delete' && <span className="toast-mark" aria-hidden="true" />}
-              <span aria-hidden="true">{notice.message}</span>
-              {canUndoNotice(notice, taskState) && (
-                <button
-                  className="undo-button"
-                  type="button"
-                  aria-label={title ? `撤销「${title}」的状态更改` : undefined}
-                  onClick={() => undoNotice(notice)}
-                >撤销</button>
-              )}
+            <div
+              className={outgoing ? 'toast-layer toast-outgoing' : 'toast-layer'}
+              key={notice.id}
+              inert={outgoing}
+              aria-hidden={outgoing || undefined}
+            >
+              <div className={notice.error ? 'toast toast-error' : 'toast'}>
+                {!notice.error && notice.undo?.kind !== 'delete' && <span className="toast-mark" aria-hidden="true" />}
+                <span aria-hidden="true">{notice.message}</span>
+                {(outgoing ? notice.undo : canUndoNotice(notice, taskState)) && (
+                  <button
+                    className="undo-button"
+                    type="button"
+                    aria-label={title ? `撤销「${title}」的状态更改` : undefined}
+                    onClick={outgoing ? undefined : () => undoNotice(notice)}
+                  >撤销</button>
+                )}
+              </div>
             </div>
           );
         })}

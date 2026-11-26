@@ -657,15 +657,35 @@ h1 {
 
 .form-actions { display: flex; gap: 5px; }
 
-.toast-stack {
+.toast-viewport {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 1;
   display: grid;
-  justify-items: end;
-  gap: 8px;
   pointer-events: none;
+}
+
+.toast-layer {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform var(--toast-motion-duration) ease-out, opacity var(--toast-motion-duration) ease-out;
+}
+
+@starting-style {
+  .toast-layer {
+    opacity: 0;
+    transform: translateY(calc(100% + 8px));
+  }
+}
+
+.toast-outgoing {
+  opacity: 0;
+  transform: translateY(calc(-100% - 8px));
 }
 
 .toast {
@@ -737,6 +757,7 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button, .completion-box, .completion-box::after { transition: none; }
+  .button, .completion-box, .completion-box::after, .toast-layer { transition: none; }
+  .toast-outgoing { display: none; }
   .task { transition: none !important; }
 }
