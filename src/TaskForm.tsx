@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { TaskFormOptions } from './TaskFormOptions';
 import type { TaskPriority } from './taskPriority';
 import type { Task, TaskInput } from './tasks';
+
+const DescriptionEditor = lazy(() => import('./DescriptionEditor'));
 
 interface TaskFormProps {
   id: string;
@@ -14,7 +16,6 @@ interface TaskFormProps {
 export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
   const fieldId = useId();
   const titleField = useRef<HTMLInputElement>(null);
-  const descriptionField = useRef<HTMLTextAreaElement>(null);
   const confirmingComposition = useRef(false);
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
@@ -27,10 +28,6 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
   useEffect(() => {
     titleField.current?.focus();
   }, []);
-
-  useEffect(() => {
-    if (descriptionAdded) descriptionField.current?.focus();
-  }, [descriptionAdded]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,17 +96,9 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
         {titleError && <p className="field-error" id={`${fieldId}-error`} role="alert">请输入任务标题。</p>}
       </div>
       {descriptionVisible && (
-        <div className="field">
-          <label className="sr-only" htmlFor={`${fieldId}-description`}>描述</label>
-          <textarea
-            id={`${fieldId}-description`}
-            ref={descriptionField}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="描述"
-            rows={2}
-          />
-        </div>
+        <Suspense fallback={<div className="field"><div className="description-editor" aria-busy="true" /></div>}>
+          <DescriptionEditor initialValue={task?.description ?? ''} autoFocus={descriptionAdded} onChange={setDescription} />
+        </Suspense>
       )}
       <TaskFormOptions
         priority={priority}

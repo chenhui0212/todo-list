@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { splitDescription } from './descriptionLines';
 
 export function TaskDescription({ description }: { description: string }) {
   const descriptionId = useId();
@@ -6,9 +7,9 @@ export function TaskDescription({ description }: { description: string }) {
   const text = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [firstLineOverflows, setFirstLineOverflows] = useState(false);
-  const firstLineBreak = description.search(/[\r\n\u2028\u2029]/);
-  const hasMoreLines = firstLineBreak !== -1;
-  const firstLine = hasMoreLines ? description.slice(0, firstLineBreak) : description;
+  const lines = splitDescription(description);
+  const firstLine = lines[0];
+  const hasMoreLines = lines.length > 1;
 
   useLayoutEffect(() => {
     const containerElement = container.current;
@@ -27,14 +28,16 @@ export function TaskDescription({ description }: { description: string }) {
 
   return (
     <div className={`task-description${canToggle ? ' task-description-interactive' : ''}`} ref={container}>
-      <p
-        className={expanded ? 'task-description-text' : 'task-description-text task-description-preview'}
-        id={descriptionId}
-        ref={text}
-      >
-        {expanded ? description : firstLine}
-        {!expanded && hasMoreLines && <span aria-hidden="true">…</span>}
-      </p>
+      {expanded ? (
+        <div className="task-description-text" id={descriptionId}>
+          {lines.map((line, index) => <p key={index}>{line || <br />}</p>)}
+        </div>
+      ) : (
+        <p className="task-description-preview" id={descriptionId} ref={text}>
+          {firstLine}
+          {hasMoreLines && <span aria-hidden="true">…</span>}
+        </p>
+      )}
       {canToggle && (
         <button
           className="description-toggle"
