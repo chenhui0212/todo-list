@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SortableTaskList } from './SortableTaskList';
+import { TaskDescription } from './TaskDescription';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
@@ -343,7 +344,7 @@ export function App() {
                           </span>
                         )}
                       </div>
-                      {task.description && <p className="task-description">{task.description}</p>}
+                      {task.description && <TaskDescription key={task.description} description={task.description} />}
                     </div>
                     <div className="task-actions">
                       <button

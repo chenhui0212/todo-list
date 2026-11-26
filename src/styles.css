@@ -381,7 +381,30 @@ h1 {
 .task-priority-medium { background: #fff1d9; color: #784b15; }
 .task-priority-low { background: #e8f2fb; color: #305575; }
 
-.task-description { margin-top: 5px; color: var(--muted); line-height: 1.55; white-space: pre-wrap; }
+.task-description {
+  position: relative;
+  margin-top: 5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.task-description-text { white-space: pre-wrap; }
+.task-description-preview { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+
+.task-description-interactive {
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.description-toggle {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
 .task-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .action-button {
