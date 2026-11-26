@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SortableTaskList } from './SortableTaskList';
 import { TaskActions } from './TaskActions';
 import { TaskDescription } from './TaskDescription';
@@ -53,6 +53,7 @@ export function App() {
   const [form, setForm] = useState<ActiveForm | null>(null);
   const { notices, showNotice, dismissNotice } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLButtonElement>(null);
   const filterGroup = useRef<HTMLDivElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
 
@@ -92,6 +93,14 @@ export function App() {
     return () => window.clearTimeout(timeout);
   }, [undo, commitTaskAction]);
 
+  useLayoutEffect(() => {
+    if (form || !returnFocus.current) return;
+
+    const opener = returnFocus.current;
+    returnFocus.current = null;
+    opener.focus();
+  }, [form]);
+
   function retryTaskLoad() {
     const restored = loadTaskState();
     if (!restored) return;
@@ -110,8 +119,8 @@ export function App() {
   }
 
   function closeForm() {
+    returnFocus.current = formOpener.current;
     setForm(null);
-    formOpener.current?.focus();
   }
 
   function updateSearch(nextQuery: string) {
@@ -314,7 +323,7 @@ export function App() {
 
               return (
                 <>
-                  <div className="task-row">
+                  <div className="task-row" hidden={editing}>
                     <div className="task-leading">
                       {dragHandle}
                       <label className="completion-control" data-priority={task.priority}>

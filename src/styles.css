@@ -287,6 +287,8 @@ h1 {
   padding-block: 7px;
 }
 
+.task-row[hidden] { display: none; }
+
 .task-leading { display: flex; align-items: center; }
 
 .drag-handle {
@@ -512,6 +514,7 @@ h1 {
   background: #f9fcfa;
 }
 
+.task > .task-form { margin-block: 7px; }
 .task-form > .field { grid-column: 1 / -1; }
 
 .task-form-options {
