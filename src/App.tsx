@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SortableTaskList } from './SortableTaskList';
+import { TaskActions } from './TaskActions';
 import { TaskDescription } from './TaskDescription';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
@@ -17,26 +18,14 @@ const filters = [
   { value: 'completed', label: '已完成' },
 ] as const;
 
-const emptyStates: Record<TaskFilter, { title: string; detail: string }> = {
-  all: { title: '还没有任务', detail: '点击「新增任务」，记下第一件待办。' },
-  active: { title: '没有待完成的任务', detail: '新增或取消勾选的任务会显示在这里。' },
-  completed: { title: '还没有已完成的任务', detail: '勾选任务后，它会显示在这里。' },
+const emptyStates: Record<TaskFilter, string> = {
+  all: '还没有任务',
+  active: '没有待完成的任务',
+  completed: '还没有已完成的任务',
 };
 
 function EmptyTasks({ filter, searching }: { filter: TaskFilter; searching: boolean }) {
-  const copy = searching
-    ? { title: '没有匹配的任务', detail: '试试其他关键词或切换状态筛选。' }
-    : emptyStates[filter];
-
-  return (
-    <div className="empty-state">
-      <div className="empty-icon" aria-hidden="true">
-        <span className="empty-sheet"><i /><i /><i /></span>
-      </div>
-      <p className="empty-title">{copy.title}</p>
-      <p className="empty-detail">{copy.detail}</p>
-    </div>
-  );
+  return <p className="empty-state">{searching ? '没有匹配的任务' : emptyStates[filter]}</p>;
 }
 
 function loadTaskState(): TaskState | null {
@@ -74,6 +63,7 @@ export function App() {
   const totals = { all: matchingTasks.length, active: matchingTasks.length - completed, completed };
   const editingId = form?.kind === 'edit' ? form.taskId : null;
   const creating = form?.kind === 'create';
+  const reorderHint = sortByPriority && visible.length > 1 ? '切回默认顺序可拖动任务。' : undefined;
 
   const commitTaskAction = useCallback((action: TaskAction) => {
     const previous = committedState.current;
@@ -229,10 +219,7 @@ export function App() {
       <header className="page-header">
         <div className="page-heading">
           <span className="title-mark" aria-hidden="true"><span /></span>
-          <div>
-            <h1>我的待办</h1>
-            <p className="session-note">任务会自动保存在此浏览器中。</p>
-          </div>
+          <h1>我的待办</h1>
         </div>
         <button
           className="button button-primary add-button"
@@ -259,7 +246,7 @@ export function App() {
               ref={searchField}
               type="search"
               aria-label="搜索任务"
-              placeholder="搜索任务标题或描述"
+              placeholder="搜索标题或描述"
               value={searchQuery}
               onChange={(event) => updateSearch(event.currentTarget.value)}
             />
@@ -290,10 +277,12 @@ export function App() {
             ))}
           </div>
           <div className="sort-control">
-            <label htmlFor="task-sort">排序</label>
+            <label className="sr-only" htmlFor="task-sort">排序</label>
             <div className="select-control">
               <select
                 id="task-sort"
+                title={reorderHint}
+                aria-describedby={reorderHint ? 'task-sort-hint' : undefined}
                 value={sortByPriority ? 'priority' : 'default'}
                 onChange={(event) => setSortByPriority(event.currentTarget.value === 'priority')}
               >
@@ -302,9 +291,7 @@ export function App() {
               </select>
             </div>
           </div>
-          {sortByPriority && visible.length > 1 && (
-            <p className="reorder-hint">切换到「默认顺序」可拖动任务。</p>
-          )}
+          {reorderHint && <p className="sr-only" id="task-sort-hint">{reorderHint}</p>}
         </div>}
 
         {storedState === null ? (
@@ -320,48 +307,39 @@ export function App() {
             renderTask={(task, dragHandle) => {
               const editing = editingId === task.id;
               const editFormId = `edit-task-${task.id}`;
+              const priorityText = task.priority === 'none' ? undefined : `${taskPriorityLabels[task.priority]}优先级`;
+              const priorityId = `task-priority-${task.id}`;
+              const openTaskEditor = (opener: HTMLButtonElement) => openForm({ kind: 'edit', taskId: task.id }, opener);
 
               return (
                 <>
                   <div className="task-row">
                     <div className="task-leading">
                       {dragHandle}
-                      <label className="completion-control">
+                      <label className="completion-control" data-priority={task.priority}>
                         <input
                           type="checkbox"
                           checked={task.completed}
                           aria-label={`将「${task.title}」标记为${task.completed ? '未完成' : '已完成'}`}
+                          aria-describedby={priorityText ? priorityId : undefined}
                           onChange={() => toggleTask(task)}
                         />
+                        <span className="completion-box" aria-hidden="true" />
+                        {priorityText && <span className="sr-only" id={priorityId}>{priorityText}</span>}
                       </label>
                     </div>
                     <div className="task-copy">
-                      <div className="task-heading">
-                        <p className="task-title">{task.title}</p>
-                        {task.priority !== 'none' && (
-                          <span className={`task-priority task-priority-${task.priority}`}>
-                            {taskPriorityLabels[task.priority]}优先级
-                          </span>
-                        )}
-                      </div>
-                      {task.description && <TaskDescription key={task.description} description={task.description} />}
-                    </div>
-                    <div className="task-actions">
                       <button
-                        className="action-button"
+                        className="task-title"
                         type="button"
                         aria-label={`编辑「${task.title}」`}
                         aria-expanded={editing}
                         aria-controls={editing ? editFormId : undefined}
-                        onClick={(event) => openForm({ kind: 'edit', taskId: task.id }, event.currentTarget)}
-                      >编辑</button>
-                      <button
-                        className="action-button delete-button"
-                        type="button"
-                        aria-label={`删除「${task.title}」`}
-                        onClick={() => deleteTask(task)}
-                      >删除</button>
+                        onClick={(event) => openTaskEditor(event.currentTarget)}
+                      >{task.title}</button>
+                      {task.description && <TaskDescription key={task.description} description={task.description} />}
                     </div>
+                    <TaskActions title={task.title} onEdit={openTaskEditor} onDelete={() => deleteTask(task)} />
                   </div>
                   {editing && (
                     <TaskForm
