@@ -6,7 +6,7 @@ import { TaskDescription } from './TaskDescription';
 import { TaskForm } from './TaskForm';
 import { taskPriorityLabels } from './taskPriority';
 import { readTasks, saveTasks } from './taskStorage';
-import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer, undoDuration } from './tasks';
+import { filterTasks, initialTaskState, searchTasks, sortTasksByCreationTime, sortTasksByPriority, taskReducer, undoDuration } from './tasks';
 import type { Task, TaskAction, TaskFilter, TaskInput, TaskState } from './tasks';
 import { noticeMotionDuration, useNotices } from './useNotices';
 import type { Notice } from './useNotices';
@@ -18,6 +18,14 @@ const filters = [
   { value: 'active', label: '未完成' },
   { value: 'completed', label: '已完成' },
 ] as const;
+
+const sortOptions = {
+  default: { label: '默认顺序', sort: undefined },
+  priority: { label: '按优先级', sort: sortTasksByPriority },
+  createdAt: { label: '按创建时间', sort: sortTasksByCreationTime },
+};
+
+type TaskSort = keyof typeof sortOptions;
 
 const emptyStates: Record<TaskFilter, string> = {
   all: '还没有任务',
@@ -50,7 +58,7 @@ export function App() {
   const { tasks, undo } = taskState;
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<TaskFilter>('all');
-  const [sortByPriority, setSortByPriority] = useState(false);
+  const [sort, setSort] = useState<TaskSort>('default');
   const [form, setForm] = useState<ActiveForm | null>(null);
   const { current: currentNotice, outgoing: outgoingNotice, showNotice, dismissNotices } = useNotices();
   const formOpener = useRef<HTMLButtonElement>(null);
@@ -60,12 +68,13 @@ export function App() {
 
   const matchingTasks = searchTasks(tasks, searchQuery);
   const filteredTasks = filterTasks(matchingTasks, filter);
-  const visible = sortByPriority ? sortTasksByPriority(filteredTasks) : filteredTasks;
+  const visible = sortOptions[sort].sort?.(filteredTasks) ?? filteredTasks;
   const completed = matchingTasks.filter((task) => task.completed).length;
   const totals = { all: matchingTasks.length, active: matchingTasks.length - completed, completed };
   const editingId = form?.kind === 'edit' ? form.taskId : null;
   const creating = form?.kind === 'create';
-  const reorderHint = sortByPriority && visible.length > 1 ? '切回默认顺序可拖动任务。' : undefined;
+  const canReorder = sort === 'default' && visible.length > 1;
+  const reorderHint = sort !== 'default' && visible.length > 1 ? '切回默认顺序可拖动任务。' : undefined;
 
   const commitTaskAction = useCallback((action: TaskAction, retry?: Pick<Notice, 'undo' | 'expiresAt'>) => {
     const previous = committedState.current;
@@ -217,7 +226,7 @@ export function App() {
   }
 
   function moveTask(fromId: string, toId: string) {
-    if (sortByPriority) return;
+    if (!canReorder) return;
 
     const previous = committedState.current;
     const next = commitTaskAction({
@@ -299,11 +308,12 @@ export function App() {
                 id="task-sort"
                 title={reorderHint}
                 aria-describedby={reorderHint ? 'task-sort-hint' : undefined}
-                value={sortByPriority ? 'priority' : 'default'}
-                onChange={(event) => setSortByPriority(event.currentTarget.value === 'priority')}
+                value={sort}
+                onChange={(event) => setSort(event.currentTarget.value as TaskSort)}
               >
-                <option value="default">默认顺序</option>
-                <option value="priority">按优先级</option>
+                {Object.entries(sortOptions).map(([value, { label }]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -318,7 +328,7 @@ export function App() {
         ) : visible.length === 0 ? <EmptyTasks filter={filter} searching={Boolean(searchQuery.trim())} /> : (
           <SortableTaskList
             tasks={visible}
-            enabled={!sortByPriority && visible.length > 1}
+            enabled={canReorder}
             onMove={moveTask}
             renderTask={(task, dragHandle) => {
               const editing = editingId === task.id;

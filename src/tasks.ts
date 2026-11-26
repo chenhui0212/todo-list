@@ -160,3 +160,7 @@ const priorityRank: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2,
 export function sortTasksByPriority(tasks: Task[]): Task[] {
   return [...tasks].sort((first, second) => priorityRank[first.priority] - priorityRank[second.priority])
 }
+
+export function sortTasksByCreationTime(tasks: Task[]): Task[] {
+  return [...tasks].sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
+}

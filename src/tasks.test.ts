@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterTasks, initialTaskState, searchTasks, sortTasksByPriority, taskReducer } from './tasks'
+import { filterTasks, initialTaskState, searchTasks, sortTasksByCreationTime, sortTasksByPriority, taskReducer } from './tasks'
 import type { TaskPriority } from './taskPriority'
 import type { TaskState } from './tasks'
 
@@ -197,6 +197,23 @@ describe('sortTasksByPriority', () => {
     expect(sortTasksByPriority(tasks).map((task) => task.id)).toEqual([
       'high-z', 'high-a', 'medium', 'low', 'none',
     ])
+    expect(tasks.map((task) => task.id)).toEqual(entries.map(([id]) => id))
+  })
+})
+
+describe('sortTasksByCreationTime', () => {
+  it('orders by creation time, preserving ties and the source order', () => {
+    const entries = [
+      ['old', '2026-11-25T01:00:00Z', '2026-11-25T01:00:02Z'],
+      ['tie-first', '2026-11-25T01:00:00.1Z', '2026-11-25T01:00:00.1Z'],
+      ['new', '2026-11-25T01:00:01Z', '2026-11-25T01:00:01Z'],
+      ['tie-second', '2026-11-25T01:00:00.100Z', '2026-11-25T01:00:00.100Z'],
+    ]
+    const tasks = entries.map(([id, createdAt, updatedAt]) => ({
+      id, title: id, priority: 'none' as const, completed: false, createdAt, updatedAt,
+    }))
+
+    expect(sortTasksByCreationTime(tasks).map((task) => task.id)).toEqual(['new', 'tie-first', 'tie-second', 'old'])
     expect(tasks.map((task) => task.id)).toEqual(entries.map(([id]) => id))
   })
 })
