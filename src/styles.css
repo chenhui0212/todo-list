@@ -131,6 +131,25 @@ h1 {
 .plus-icon::after { transform: rotate(90deg); }
 .close-icon { transform: rotate(45deg); }
 
+.arrow-up-icon { position: relative; width: 16px; height: 16px; }
+.arrow-up-icon::before, .arrow-up-icon::after { position: absolute; content: ""; }
+
+.arrow-up-icon::before {
+  inset: 2px auto 0 7px;
+  border-left: 2px solid currentColor;
+  border-radius: 1px;
+}
+
+.arrow-up-icon::after {
+  inset: 3px auto auto 3px;
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 1px;
+  transform: rotate(45deg);
+}
+
 .task-board {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -585,14 +604,16 @@ h1 {
 .task-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
+  gap: 4px 6px;
   margin-bottom: 12px;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f9fcfa;
+  background: var(--paper);
 }
 
+.task-form:focus-within { border-color: #a8bdb0; }
+.task-form:has(input[aria-invalid="true"]) { border-color: var(--danger); }
 .task > .task-form { margin-block: 7px; }
 .task-form > .field { grid-column: 1 / -1; }
 
@@ -667,6 +688,8 @@ h1 {
   color: var(--muted);
 }
 
+.task-form-options > .task-form-utility { background: #f2f7f3; }
+
 .task-form-utility:hover, .task-form-utility[aria-expanded="true"] {
   background: var(--accent-soft);
   color: var(--accent);
@@ -677,12 +700,13 @@ h1 {
 .field input, .description-editor {
   width: 100%;
   min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid #bccfc0;
-  border-radius: 8px;
-  background: var(--paper);
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
   color: var(--ink);
 }
+
+.field input { font-weight: 650; }
 
 .description-editor {
   max-height: 10rem;
@@ -693,21 +717,21 @@ h1 {
 
 .description-editor[data-empty="true"]::before {
   position: absolute;
-  inset: 6px 12px auto;
+  inset: 5px 6px auto;
   color: #677d6f;
   pointer-events: none;
   content: attr(aria-placeholder);
 }
 
-.field ::placeholder { color: #677d6f; }
+.field input::placeholder { color: #677d6f; }
+.field input:focus, .description-editor:focus { outline: none; }
 
-:is(.task-search input, .field input, .description-editor):focus {
+.task-search input:focus {
   border-color: #739383;
   outline: none;
 }
 
-.field input[aria-invalid="true"] { border-color: var(--danger); }
-.field-error { color: var(--danger); font-size: .875rem; }
+.field-error { padding-inline: 6px; color: var(--danger); font-size: .875rem; }
 
 .form-actions { display: flex; gap: 5px; }
 

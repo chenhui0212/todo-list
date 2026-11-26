@@ -239,7 +239,7 @@ export function App() {
         <button
           className="button button-primary icon-button"
           type="button"
-          disabled={storedState === null}
+          disabled={storedState === null || creating}
           aria-label="新增任务"
           title="新增任务"
           aria-expanded={creating}

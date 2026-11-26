@@ -22,6 +22,8 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'none');
   const [descriptionAdded, setDescriptionAdded] = useState(false);
   const [titleError, setTitleError] = useState(false);
+  const hasTitle = title.trim().length > 0;
+  const addDisabled = !task && !hasTitle;
   const descriptionVisible = descriptionAdded || Boolean(task?.description);
   const saveLabel = task ? '保存修改' : '添加任务';
 
@@ -36,7 +38,7 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       return;
     }
 
-    if (!title.trim()) {
+    if (!hasTitle) {
       setTitleError(true);
       titleField.current?.focus();
       return;
@@ -60,6 +62,9 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
       if (isComposing) {
         // Let the IME handle Enter without submitting the form in the same event.
         window.setTimeout(() => { confirmingComposition.current = false; }, 0);
+      } else if (addDisabled && event.target === titleField.current) {
+        event.preventDefault();
+        setTitleError(true);
       }
       return;
     }
@@ -119,10 +124,11 @@ export function TaskForm({ id, task, onSave, onCancel }: TaskFormProps) {
         <button
           className="button button-primary icon-button"
           type="submit"
+          disabled={addDisabled}
           aria-label={saveLabel}
           title={`${saveLabel}（Enter）`}
         >
-          <span className="check-icon" aria-hidden="true" />
+          <span className={task ? 'check-icon' : 'arrow-up-icon'} aria-hidden="true" />
         </button>
       </div>
     </form>
