@@ -410,6 +410,25 @@ h1 {
 }
 
 .page > .task-form { margin-bottom: 20px; }
+
+.quick-add-form {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.quick-add-form > .field, .task-form-details { grid-column: 1 / -1; }
+.quick-add-form .form-actions { grid-column: 2; }
+
+.quick-add-options {
+  align-self: start;
+  padding-inline: 10px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.quick-add-options:hover, .quick-add-options[aria-expanded="true"] { background: var(--accent-soft); }
+.task-form-details { display: grid; gap: 17px; }
+
 .field { display: grid; gap: 7px; }
 .field label { font-size: .875rem; font-weight: 650; }
 .field label span { color: var(--muted); font-weight: 400; margin-left: 4px; }

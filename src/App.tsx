@@ -138,17 +138,19 @@ export function App() {
   }
 
   function addTask(input: TaskInput) {
+    const previous = committedState.current;
     const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
-    if (!commitTaskAction({ type: 'add', id, input, at: Date.now() })) return;
+    const next = commitTaskAction({ type: 'add', id, input, at: Date.now() });
+    if (!next || next === previous) return false;
 
     if (filter === 'completed') setFilter('active');
     showNotice({ message: '任务已添加' });
-    closeForm();
+    return true;
   }
 
   function editTask(task: Task, input: TaskInput) {
     const next = commitTaskAction({ type: 'edit', id: task.id, input, at: Date.now() });
-    if (!next) return;
+    if (!next) return false;
 
     showNotice({ message: '修改已保存' });
     if (searchTasks(next.tasks, searchQuery).some((item) => item.id === task.id)) {
@@ -157,6 +159,7 @@ export function App() {
       setForm(null);
       searchField.current?.focus();
     }
+    return true;
   }
 
   function toggleTask(task: Task) {
