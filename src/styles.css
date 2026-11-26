@@ -377,6 +377,8 @@ h1 {
 }
 
 .task-row[hidden] { display: none; }
+.task-row:has(.drag-handle) { cursor: grab; touch-action: manipulation; }
+.task-dragging .task-row:has(.drag-handle) { cursor: grabbing; }
 
 .task-leading { display: flex; align-items: center; }
 

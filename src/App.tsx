@@ -330,7 +330,7 @@ export function App() {
             tasks={visible}
             enabled={canReorder}
             onMove={moveTask}
-            renderTask={(task, dragHandle) => {
+            renderTask={(task, dragHandle, rowDragEvents) => {
               const editing = editingId === task.id;
               const editFormId = `edit-task-${task.id}`;
               const priorityText = task.priority === 'none' ? undefined : `${taskPriorityLabels[task.priority]}优先级`;
@@ -339,7 +339,7 @@ export function App() {
 
               return (
                 <>
-                  <div className="task-row" hidden={editing}>
+                  <div className="task-row" hidden={editing} {...rowDragEvents}>
                     <div className="task-leading">
                       {dragHandle}
                       <label className="completion-control" data-priority={task.priority}>
