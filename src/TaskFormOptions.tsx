@@ -4,13 +4,13 @@ import type { TaskPriority } from './taskPriority';
 
 const priorityChoices = ['high', 'medium', 'low', 'none'] as const satisfies readonly TaskPriority[];
 
-interface QuickAddOptionsProps {
+interface TaskFormOptionsProps {
   priority: TaskPriority;
   onAddDescription?: () => void;
   onSelectPriority: (priority: TaskPriority) => void;
 }
 
-export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }: QuickAddOptionsProps) {
+export function TaskFormOptions({ priority, onAddDescription, onSelectPriority }: TaskFormOptionsProps) {
   const [menu, setMenu] = useState<'options' | 'priority' | null>(null);
   const optionsId = useId();
   const prioritiesId = `${optionsId}-priorities`;
@@ -36,7 +36,7 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
 
   return (
     <div
-      className="quick-add-options"
+      className="task-form-options"
       ref={container}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
@@ -55,7 +55,7 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
       }}
     >
       <button
-        className="button icon-button quick-add-utility"
+        className="button icon-button task-form-utility"
         type="button"
         ref={trigger}
         aria-label="更多选项"
@@ -70,10 +70,10 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
         <span className="plus-icon" aria-hidden="true" />
       </button>
       {priority !== 'none' && (
-        <div className="quick-add-priority-tag" data-priority={priority}>
+        <div className="task-form-priority-tag" data-priority={priority}>
           <span>{taskPriorityLabels[priority]}<span className="sr-only">优先级</span></span>
           <button
-            className="button icon-button quick-add-clear-priority"
+            className="button icon-button task-form-clear-priority"
             type="button"
             aria-label="取消优先级"
             title="取消优先级"
@@ -87,27 +87,27 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
         </div>
       )}
       {menu && (
-        <div className="quick-add-menu" id={optionsId}>
+        <div className="task-form-menu" id={optionsId}>
           {onAddDescription && (
             <button
-              className="action-button quick-add-menu-item"
+              className="action-button task-form-menu-item"
               type="button"
               onClick={() => {
                 setMenu(null);
                 onAddDescription();
               }}
             >
-              <span className="quick-add-menu-label">
-                <svg className="quick-add-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <span className="task-form-menu-label">
+                <svg className="task-form-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M2.5 3.5h11 M2.5 6.5h11 M2.5 9.5h11 M2.5 12.5h6" />
                 </svg>
                 描述
               </span>
             </button>
           )}
-          <div className="quick-add-priority">
+          <div className="task-form-priority">
             <button
-              className="action-button quick-add-menu-item"
+              className="action-button task-form-menu-item"
               type="button"
               ref={priorityTrigger}
               aria-expanded={menu === 'priority'}
@@ -117,8 +117,8 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
                 setMenu((current) => current === 'priority' ? 'options' : 'priority');
               }}
             >
-              <span className="quick-add-menu-label">
-                <svg className="quick-add-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <span className="task-form-menu-label">
+                <svg className="task-form-menu-icon" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M2.5 14.5v-12c4-2.5 7 2.5 11 0v7c-4 2.5-7-2.5-11 0" />
                 </svg>
                 优先级
@@ -126,11 +126,11 @@ export function QuickAddOptions({ priority, onAddDescription, onSelectPriority }
               <span aria-hidden="true">›</span>
             </button>
             {menu === 'priority' && (
-              <div className="quick-add-menu quick-add-priority-menu" id={prioritiesId} role="group" aria-label="优先级">
+              <div className="task-form-menu task-form-priority-menu" id={prioritiesId} role="group" aria-label="优先级">
                 {priorityChoices.map((choice) => (
                   <button
                     key={choice}
-                    className="action-button quick-add-menu-item"
+                    className="action-button task-form-menu-item"
                     type="button"
                     aria-current={choice === priority || undefined}
                     onClick={() => {

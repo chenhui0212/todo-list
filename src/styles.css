@@ -323,17 +323,17 @@ h1 {
   cursor: pointer;
 }
 
-:is(.completion-control, .quick-add-priority-tag)[data-priority="high"] {
+:is(.completion-control, .task-form-priority-tag)[data-priority="high"] {
   --priority-color: #e24857;
   --priority-tint: #fce8ec;
 }
 
-:is(.completion-control, .quick-add-priority-tag)[data-priority="medium"] {
+:is(.completion-control, .task-form-priority-tag)[data-priority="medium"] {
   --priority-color: #cf6a0b;
   --priority-tint: #ffefd9;
 }
 
-:is(.completion-control, .quick-add-priority-tag)[data-priority="low"] {
+:is(.completion-control, .task-form-priority-tag)[data-priority="low"] {
   --priority-color: #2682d8;
   --priority-tint: #e5f2ff;
 }
@@ -467,7 +467,7 @@ h1 {
 
 .task-more:hover, .task-more[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 
-.task-action-menu, .quick-add-menu {
+.task-action-menu, .task-form-menu {
   position: absolute;
   z-index: 3;
   display: grid;
@@ -502,26 +502,18 @@ h1 {
 
 .task-form {
   display: grid;
-  gap: 17px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #f9fcfa;
-  margin-bottom: 17px;
-}
-
-.quick-add-form {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   margin-bottom: 12px;
   padding: 8px;
+  border: 1px solid var(--line);
   border-radius: 12px;
+  background: #f9fcfa;
 }
 
-.quick-add-form > .field, .quick-add-form .task-form-details { grid-column: 1 / -1; }
-.quick-add-form .form-actions { flex-wrap: nowrap; gap: 5px; }
+.task-form > .field { grid-column: 1 / -1; }
 
-.quick-add-options {
+.task-form-options {
   position: relative;
   display: flex;
   align-items: center;
@@ -529,7 +521,7 @@ h1 {
   gap: 4px;
 }
 
-.quick-add-priority-tag {
+.task-form-priority-tag {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -541,7 +533,7 @@ h1 {
   white-space: nowrap;
 }
 
-.quick-add-clear-priority {
+.task-form-clear-priority {
   width: 28px;
   min-height: 28px;
   border-radius: 50%;
@@ -549,23 +541,23 @@ h1 {
   color: inherit;
 }
 
-.quick-add-clear-priority:hover { background: #fff9; }
+.task-form-clear-priority:hover { background: #fff9; }
 
-.quick-add-menu {
+.task-form-menu {
   inset-block-start: calc(100% + 4px);
   inset-inline-start: 0;
   min-width: 116px;
 }
 
-.quick-add-priority { position: relative; }
+.task-form-priority { position: relative; }
 
-.quick-add-priority-menu {
+.task-form-priority-menu {
   inset-block-start: 0;
   inset-inline-start: calc(100% + 8px);
   min-width: 78px;
 }
 
-.quick-add-menu-item {
+.task-form-menu-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -573,9 +565,9 @@ h1 {
   gap: 8px;
 }
 
-.quick-add-menu-label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.task-form-menu-label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 
-.quick-add-menu-icon {
+.task-form-menu-icon {
   flex: none;
   width: 16px;
   height: 16px;
@@ -587,35 +579,29 @@ h1 {
   stroke-linejoin: round;
 }
 
-.quick-add-utility {
+.task-form-utility {
   background: transparent;
   color: var(--muted);
 }
 
-.quick-add-utility:hover, .quick-add-utility[aria-expanded="true"] {
+.task-form-utility:hover, .task-form-utility[aria-expanded="true"] {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.task-form-details { display: grid; gap: 17px; }
+.field { display: grid; gap: 4px; }
 
-.field { display: grid; gap: 7px; }
-.field label { font-size: .875rem; font-weight: 650; }
-.field label span { color: var(--muted); font-weight: 400; margin-left: 4px; }
-
-.field input, .field textarea, .field select {
+.field input, .field textarea {
   width: 100%;
-  padding: 10px 12px;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid #bccfc0;
   border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
 }
 
-.quick-add-form .field { gap: 4px; }
-.quick-add-form .field :is(input, textarea) { min-height: 36px; padding-block: 6px; }
-.field textarea { resize: vertical; }
-.quick-add-form textarea { field-sizing: content; max-height: 10rem; }
+.field textarea { resize: vertical; field-sizing: content; max-height: 10rem; }
 .field ::placeholder { color: #677d6f; }
 
 :is(.task-search input, .field input, .field textarea):focus {
@@ -626,7 +612,6 @@ h1 {
 .field input[aria-invalid="true"] { border-color: var(--danger); }
 .field-error { color: var(--danger); font-size: .875rem; }
 
-.priority-field { justify-self: start; width: min(100%, 12rem); }
 .select-control { position: relative; }
 .select-control select { appearance: none; padding-inline-end: 34px; }
 
@@ -643,7 +628,7 @@ h1 {
   content: "";
 }
 
-.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.form-actions { display: flex; gap: 5px; }
 
 .toast-stack {
   position: fixed;
@@ -708,12 +693,11 @@ h1 {
   .filter-button { padding-inline: 5px; }
   .task-list { padding-inline: 8px; }
   .task-row { column-gap: 5px; }
-  .task-form:not(.quick-add-form) { padding: 15px; }
 }
 
 @media (pointer: coarse) {
   .icon-button { width: 44px; }
-  .icon-button, .quick-add-form .field :is(input, textarea) { min-height: 44px; }
+  .icon-button, .field input, .field textarea { min-height: 44px; }
   .drag-handle, .completion-control, .task-more { height: 40px; }
   .completion-control, .task-more { width: 40px; }
   .action-button { min-height: 44px; }
