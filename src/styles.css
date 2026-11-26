@@ -470,6 +470,15 @@ h1 {
 
 .task-more:hover, .task-more[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 
+@media (hover: hover) and (pointer: fine) {
+  .task-row :is(.drag-handle, .task-more) { opacity: 0; }
+
+  .task-row:is(:hover, :has(:focus-visible)) :is(.drag-handle, .task-more),
+  .task-row :is(.drag-handle, .task-more):focus-visible,
+  .task-more[aria-expanded="true"],
+  .task-dragging .drag-handle { opacity: 1; }
+}
+
 .task-action-menu, .task-form-menu {
   position: absolute;
   z-index: 3;
